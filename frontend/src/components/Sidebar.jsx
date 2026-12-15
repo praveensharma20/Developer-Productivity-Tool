@@ -1,0 +1,115 @@
+
+import { NavLink } from "react-router-dom";
+import {
+  LayoutDashboard,
+  FolderKanban,
+  CheckSquare,
+  Code2,
+  Terminal,
+  GitBranch,
+  Clock,
+  Timer,
+  Bug,
+  FileText,
+  ChartNoAxesCombined,
+  Settings,
+  LogOut,
+  X,
+  Users,
+} from "lucide-react";
+
+import "../styles/sidebar.css";
+
+function Sidebar({ isOpen, onClose }) {
+  const menuItems = [
+    { title: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
+    { title: "My Projects", path: "/projects", icon: FolderKanban },
+    { title: "My Tasks", path: "/tasks", icon: CheckSquare },
+    { title: "Code Snippets", path: "/snippets", icon: Code2 },
+    { title: "Code Editor", path: "/editor", icon: Terminal },
+    { title: "GitHub Activity", path: "/github", icon: GitBranch },
+    { title: "Time Tracking", path: "/time-tracking", icon: Clock },
+    { title: "Pomodoro Timer", path: "/pomodoro", icon: Timer },
+    { title: "Bug Tracker", path: "/bugs", icon: Bug },
+    { title: "Daily Work Logs", path: "/work-logs", icon: FileText },
+    { title: "Analytics", path: "/analytics", icon: ChartNoAxesCombined },
+    { title: "Team", path: "/team", icon: Users },
+    { title: "Settings", path: "/settings", icon: Settings },
+  ];
+
+  return (
+    <>
+      {isOpen && (
+        <div className="sidebar-overlay" onClick={onClose}></div>
+      )}
+
+      <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
+        <div className="sidebar-header">
+          <div className="sidebar-brand">
+            <div className="sidebar-logo">
+              <Code2 size={24} />
+            </div>
+
+            <div>
+              <h2>DevProductivity</h2>
+              <span>Developer Workspace</span>
+            </div>
+          </div>
+
+          <button
+            className="sidebar-close"
+            onClick={onClose}
+            aria-label="Close sidebar"
+          >
+            <X size={21} />
+          </button>
+        </div>
+
+        <div className="sidebar-section-title">WORKSPACE</div>
+
+        <nav className="sidebar-nav">
+          {menuItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.path === "/dashboard"}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `sidebar-link ${isActive ? "active" : ""}`
+                }
+              >
+                <Icon size={19} />
+                <span>{item.title}</span>
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="sidebar-user">
+            <div className="sidebar-avatar">D</div>
+
+            <div className="sidebar-user-info">
+              <strong>Developer</strong>
+              <span>My Workspace</span>
+            </div>
+          </div>
+
+          <NavLink
+            to="/login"
+            className="sidebar-logout"
+            onClick={onClose}
+          >
+            <LogOut size={19} />
+            <span>Logout</span>
+          </NavLink>
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export default Sidebar;

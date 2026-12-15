@@ -1,0 +1,146 @@
+
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Code2, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import "../styles/auth.css";
+
+function Register() {
+  const [showPassword, setShowPassword] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    role: "developer",
+  });
+  const [message, setMessage] = useState("");
+
+  const handleChange = (e) => {
+    setFormData({
+      ...formData,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (formData.password !== formData.confirmPassword) {
+      setMessage("Passwords do not match.");
+      return;
+    }
+
+    setMessage("Registration UI is ready. Backend integration is next.");
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-card register-card">
+        <div className="auth-brand">
+          <div className="brand-icon">
+            <Code2 size={28} />
+          </div>
+          <h1>DevProductivity</h1>
+          <p>Your development workspace starts here.</p>
+        </div>
+
+        <div className="auth-heading">
+          <h2>Create your account</h2>
+          <p>Join your team and manage your coding activities.</p>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="name">Full name</label>
+          <div className="auth-input">
+            <User size={18} />
+            <input
+              id="name"
+              name="name"
+              type="text"
+              placeholder="Enter your full name"
+              value={formData.name}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <label htmlFor="register-email">Email address</label>
+          <div className="auth-input">
+            <Mail size={18} />
+            <input
+              id="register-email"
+              name="email"
+              type="email"
+              placeholder="you@example.com"
+              value={formData.email}
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          <label htmlFor="role">Account role</label>
+          <select
+            id="role"
+            name="role"
+            value={formData.role}
+            onChange={handleChange}
+            className="auth-select"
+          >
+            <option value="developer">Developer</option>
+            <option value="team_leader">Team Leader</option>
+          </select>
+
+          <label htmlFor="register-password">Password</label>
+          <div className="auth-input">
+            <Lock size={18} />
+            <input
+              id="register-password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              placeholder="Create a password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              minLength={8}
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              aria-label="Toggle password visibility"
+            >
+              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+            </button>
+          </div>
+
+          <label htmlFor="confirm-password">Confirm password</label>
+          <div className="auth-input">
+            <Lock size={18} />
+            <input
+              id="confirm-password"
+              name="confirmPassword"
+              type="password"
+              placeholder="Confirm your password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              required
+              minLength={8}
+            />
+          </div>
+
+          <button type="submit" className="auth-button">
+            Create Account
+          </button>
+
+          {message && <p className="auth-message">{message}</p>}
+        </form>
+
+        <div className="auth-footer">
+          Already have an account? <Link to="/login">Sign in</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default Register;

@@ -19,7 +19,7 @@ config.set_main_option(
 )
 
 # Import models here when they are created
-from app.models.user import User
+from app.models import Project, Task, User
 target_metadata = Base.metadata
 
 

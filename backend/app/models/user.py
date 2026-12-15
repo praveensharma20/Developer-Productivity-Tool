@@ -64,6 +64,17 @@ class User(Base):
         nullable=False,
     )
 
+    # Incrementing this invalidates previously issued access tokens.
+    auth_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    # Only a hash of the one-time password-reset token is stored.
+    password_reset_token_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True, index=True
+    )
+    password_reset_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Account creation timestamp
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

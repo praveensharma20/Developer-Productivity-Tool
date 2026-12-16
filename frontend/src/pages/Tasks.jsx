@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   Search,
@@ -11,73 +11,65 @@ import {
   CircleCheck,
   Clock,
 } from "lucide-react";
+import { taskAPI, projectAPI } from "../services/api";
 import "../styles/tasks.css";
-
-const initialTasks = [
-  {
-    id: 1,
-    title: "Build authentication UI",
-    description: "Create login and registration screens.",
-    project: "Developer Productivity Tool",
-    priority: "High",
-    status: "In Progress",
-    dueDate: "2026-12-20",
-  },
-  {
-    id: 2,
-    title: "Create dashboard layout",
-    description: "Build responsive sidebar, navbar and dashboard.",
-    project: "Developer Productivity Tool",
-    priority: "Medium",
-    status: "Pending",
-    dueDate: "2026-12-22",
-  },
-  {
-    id: 3,
-    title: "Design project cards",
-    description: "Create reusable project cards and progress bars.",
-    project: "Developer Productivity Tool",
-    priority: "Low",
-    status: "Completed",
-    dueDate: "2026-12-14",
-  },
-  {
-    id: 4,
-    title: "Create reusable components",
-    description: "Build reusable buttons, inputs and modal components.",
-    project: "AI Study Assistant",
-    priority: "High",
-    status: "In Progress",
-    dueDate: "2026-12-24",
-  },
-  {
-    id: 5,
-    title: "Prepare API integration",
-    description: "Coordinate with backend developer for API integration.",
-    project: "AI Study Assistant",
-    priority: "Medium",
-    status: "Pending",
-    dueDate: "2026-12-28",
-  },
-];
 
 const emptyTask = {
   title: "",
   description: "",
-  project: "Developer Productivity Tool",
-  priority: "Medium",
-  status: "Pending",
-  dueDate: "",
+  project_id: "",
+  priority: "medium",
+  status: "todo",
+  due_date: "",
+};
+
+const displayStatus = (status) => {
+  const statuses = {
+    todo: "Pending",
+    in_progress: "In Progress",
+    completed: "Completed",
+  };
+
+  return statuses[status] || status;
 };
 
 function Tasks() {
-  const [tasks, setTasks] = useState(initialTasks);
+  const [tasks, setTasks] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [priorityFilter, setPriorityFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [formData, setFormData] = useState(emptyTask);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const [taskResponse, projectResponse] = await Promise.all([
+        taskAPI.getAll(),
+        projectAPI.getAll(),
+      ]);
+
+      setTasks(taskResponse.data);
+      setProjects(projectResponse.data);
+    } catch (err) {
+      setError(
+        err.response?.data?.detail || "Unable to load tasks."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
 
   const resetForm = () => {
     setFormData(emptyTask);
@@ -85,73 +77,114 @@ function Tasks() {
     setShowForm(false);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (editingId) {
-      setTasks((current) =>
-        current.map((task) =>
-          task.id === editingId ? { ...task, ...formData } : task
-        )
-      );
-    } else {
-      setTasks((current) => [
-        ...current,
-        { ...formData, id: Date.now() },
-      ]);
-    }
+    try {
+      setSaving(true);
+      setError("");
 
-    resetForm();
+      const taskData = {
+        title: formData.title.trim(),
+        description: formData.description.trim() || null,
+        project_id: Number(formData.project_id),
+        priority: formData.priority,
+        status: formData.status,
+        due_date: formData.due_date || null,
+      };
+
+      if (editingId) {
+        await taskAPI.update(editingId, taskData);
+      } else {
+        await taskAPI.create({
+          ...taskData,
+          assignee_id: null,
+        });
+      }
+
+      resetForm();
+      await fetchData();
+    } catch (err) {
+      setError(
+        err.response?.data?.detail || "Unable to save the task."
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleEdit = (task) => {
-    setFormData({ ...task });
+    setFormData({
+      title: task.title || "",
+      description: task.description || "",
+      project_id: String(task.project_id),
+      priority: task.priority,
+      status: task.status,
+      due_date: task.due_date || "",
+    });
+
     setEditingId(task.id);
+    setError("");
     setShowForm(true);
   };
 
-  const handleDelete = (id) => {
-    if (window.confirm("Are you sure you want to delete this task?")) {
-      setTasks((current) => current.filter((task) => task.id !== id));
+  const updateStatus = async (id, status) => {
+    try {
+      setError("");
+      await taskAPI.update(id, { status });
+      await fetchData();
+    } catch (err) {
+      setError(
+        err.response?.data?.detail || "Unable to update task status."
+      );
     }
   };
 
-  const updateStatus = (id, status) => {
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === id ? { ...task, status } : task
-      )
+  const getProjectName = (projectId) => {
+    const project = projects.find(
+      (item) => item.id === projectId
     );
+
+    return project?.name || "Unknown Project";
   };
 
   const filteredTasks = tasks.filter((task) => {
     const searchText = search.toLowerCase();
+    const projectName = getProjectName(task.project_id).toLowerCase();
 
     const matchesSearch =
-      task.title.toLowerCase().includes(searchText) ||
-      task.project.toLowerCase().includes(searchText) ||
-      task.description.toLowerCase().includes(searchText);
+      (task.title || "").toLowerCase().includes(searchText) ||
+      projectName.includes(searchText) ||
+      (task.description || "").toLowerCase().includes(searchText);
 
     const matchesStatus =
-      statusFilter === "All" || task.status === statusFilter;
+      statusFilter === "All" ||
+      displayStatus(task.status) === statusFilter;
 
     const matchesPriority =
-      priorityFilter === "All" || task.priority === priorityFilter;
+      priorityFilter === "All" ||
+      task.priority === priorityFilter.toLowerCase();
 
     return matchesSearch && matchesStatus && matchesPriority;
   });
 
   const completedCount = tasks.filter(
-    (task) => task.status === "Completed"
+    (task) => task.status === "completed"
   ).length;
 
   const inProgressCount = tasks.filter(
-    (task) => task.status === "In Progress"
+    (task) => task.status === "in_progress"
   ).length;
 
   const pendingCount = tasks.filter(
-    (task) => task.status === "Pending"
+    (task) => task.status === "todo"
   ).length;
+
+  const formatDate = (date) => {
+    if (!date) return "No due date";
+
+    return new Date(`${date}T00:00:00`).toLocaleDateString();
+  };
 
   return (
     <div className="tasks-page">
@@ -165,13 +198,21 @@ function Tasks() {
           className="task-add-btn"
           onClick={() => {
             resetForm();
+            setError("");
             setShowForm(true);
           }}
+          disabled={projects.length === 0}
         >
           <Plus size={19} />
           New Task
         </button>
       </div>
+
+      {error && (
+        <div className="task-error">
+          {error}
+        </div>
+      )}
 
       <div className="task-stats">
         <div className="task-stat-card">
@@ -244,6 +285,7 @@ function Tasks() {
           <form className="task-form" onSubmit={handleSubmit}>
             <div className="task-form-header">
               <h3>{editingId ? "Edit Task" : "Create New Task"}</h3>
+
               <button type="button" onClick={resetForm}>
                 <X size={21} />
               </button>
@@ -253,9 +295,13 @@ function Tasks() {
             <input
               type="text"
               placeholder="Enter task title"
+              maxLength={160}
               value={formData.title}
               onChange={(e) =>
-                setFormData({ ...formData, title: e.target.value })
+                setFormData({
+                  ...formData,
+                  title: e.target.value,
+                })
               }
               required
             />
@@ -265,55 +311,72 @@ function Tasks() {
               placeholder="Describe the task"
               value={formData.description}
               onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
+                setFormData({
+                  ...formData,
+                  description: e.target.value,
+                })
               }
             />
 
             <label>Project</label>
             <select
-              value={formData.project}
+              value={formData.project_id}
               onChange={(e) =>
-                setFormData({ ...formData, project: e.target.value })
+                setFormData({
+                  ...formData,
+                  project_id: e.target.value,
+                })
               }
+              required
             >
-              <option>Developer Productivity Tool</option>
-              <option>AI Study Assistant</option>
-              <option>CodeVault</option>
-              <option>Portfolio Website</option>
+              <option value="">Select a project</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
             </select>
 
             <label>Priority</label>
             <select
               value={formData.priority}
               onChange={(e) =>
-                setFormData({ ...formData, priority: e.target.value })
+                setFormData({
+                  ...formData,
+                  priority: e.target.value,
+                })
               }
             >
-              <option>Low</option>
-              <option>Medium</option>
-              <option>High</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
             </select>
 
             <label>Status</label>
             <select
               value={formData.status}
               onChange={(e) =>
-                setFormData({ ...formData, status: e.target.value })
+                setFormData({
+                  ...formData,
+                  status: e.target.value,
+                })
               }
             >
-              <option>Pending</option>
-              <option>In Progress</option>
-              <option>Completed</option>
+              <option value="todo">Pending</option>
+              <option value="in_progress">In Progress</option>
+              <option value="completed">Completed</option>
             </select>
 
-            <label>Due Date</label>
+            <label>Due Date (Optional)</label>
             <input
               type="date"
-              value={formData.dueDate}
+              value={formData.due_date}
               onChange={(e) =>
-                setFormData({ ...formData, dueDate: e.target.value })
+                setFormData({
+                  ...formData,
+                  due_date: e.target.value,
+                })
               }
-              required
             />
 
             <div className="task-form-actions">
@@ -321,12 +384,21 @@ function Tasks() {
                 type="button"
                 className="task-cancel-btn"
                 onClick={resetForm}
+                disabled={saving}
               >
                 Cancel
               </button>
 
-              <button type="submit" className="task-save-btn">
-                {editingId ? "Update Task" : "Create Task"}
+              <button
+                type="submit"
+                className="task-save-btn"
+                disabled={saving || projects.length === 0}
+              >
+                {saving
+                  ? "Saving..."
+                  : editingId
+                    ? "Update Task"
+                    : "Create Task"}
               </button>
             </div>
           </form>
@@ -334,7 +406,11 @@ function Tasks() {
       )}
 
       <div className="tasks-list">
-        {filteredTasks.length > 0 ? (
+        {loading ? (
+          <div className="no-tasks">
+            <p>Loading tasks...</p>
+          </div>
+        ) : filteredTasks.length > 0 ? (
           filteredTasks.map((task) => (
             <div className="task-card" key={task.id}>
               <div className="task-card-main">
@@ -346,30 +422,37 @@ function Tasks() {
                   <h3>{task.title}</h3>
                   <p>{task.description || "No description provided."}</p>
                   <span className="task-project-name">
-                    {task.project}
+                    {getProjectName(task.project_id)}
                   </span>
                 </div>
               </div>
 
               <div className="task-card-meta">
-                <span className={`task-priority ${task.priority.toLowerCase()}`}>
-                  {task.priority}
+                <span
+                  className={`task-priority ${task.priority}`}
+                >
+                  {task.priority.charAt(0).toUpperCase() +
+                    task.priority.slice(1)}
                 </span>
 
                 <select
-                  className={`task-status ${task.status.toLowerCase().replace(" ", "-")}`}
+                  className={`task-status ${displayStatus(task.status)
+                    .toLowerCase()
+                    .replace(" ", "-")}`}
                   value={task.status}
-                  onChange={(e) => updateStatus(task.id, e.target.value)}
+                  onChange={(e) =>
+                    updateStatus(task.id, e.target.value)
+                  }
                   aria-label={`Status for ${task.title}`}
                 >
-                  <option>Pending</option>
-                  <option>In Progress</option>
-                  <option>Completed</option>
+                  <option value="todo">Pending</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="completed">Completed</option>
                 </select>
 
                 <span className="task-due-date">
                   <CalendarDays size={15} />
-                  {task.dueDate || "No due date"}
+                  {formatDate(task.due_date)}
                 </span>
 
                 <div className="task-actions">
@@ -382,8 +465,9 @@ function Tasks() {
 
                   <button
                     className="task-delete-btn"
-                    onClick={() => handleDelete(task.id)}
-                    aria-label="Delete task"
+                    disabled
+                    aria-label="Delete task unavailable"
+                    title="Delete endpoint is not available yet."
                   >
                     <Trash2 size={17} />
                   </button>

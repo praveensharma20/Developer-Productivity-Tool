@@ -1,18 +1,43 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Code2, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
 
 function Login() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+
+  const location = useLocation();
+
+  const redirectPath = location.state?.from?.pathname || "/dashboard";
+
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage("Login UI is ready. Backend integration is the next step.");
+    setMessage("");
+    setLoading(true);
+
+    try {
+      await login(email, password);
+      navigate(redirectPath, { replace: true });
+    } catch (error) {
+      const detail = error.response?.data?.detail;
+
+      if (Array.isArray(detail)) {
+        setMessage(detail.map((item) => item.msg).join(", "));
+      } else {
+        setMessage(detail || "Login failed. Please try again.");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -74,8 +99,12 @@ function Login() {
             <a href="#forgot-password">Forgot password?</a>
           </div>
 
-          <button type="submit" className="auth-button">
-            Sign In
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={loading}
+          >
+            {loading ? "Signing In..." : "Sign In"}
           </button>
 
           {message && <p className="auth-message">{message}</p>}

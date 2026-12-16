@@ -2,18 +2,21 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Code2, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
 
 function Register() {
+  const { register } = useAuth();
+
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
-    role: "developer",
   });
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -22,15 +25,48 @@ function Register() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setMessage("");
 
     if (formData.password !== formData.confirmPassword) {
       setMessage("Passwords do not match.");
       return;
     }
 
-    setMessage("Registration UI is ready. Backend integration is next.");
+    if (formData.password.length < 12) {
+      setMessage("Password must contain at least 12 characters.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      await register({
+        full_name: formData.name,
+        email: formData.email,
+        password: formData.password,
+      });
+
+      setMessage("Account created successfully. Please sign in.");
+
+      setFormData({
+        name: "",
+        email: "",
+        password: "",
+        confirmPassword: "",
+      });
+    } catch (error) {
+      const detail = error.response?.data?.detail;
+
+      if (Array.isArray(detail)) {
+        setMessage(detail.map((item) => item.msg).join(", "));
+      } else {
+        setMessage(detail || "Registration failed. Please try again.");
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -61,6 +97,7 @@ function Register() {
               value={formData.name}
               onChange={handleChange}
               required
+              maxLength={100}
             />
           </div>
 
@@ -81,13 +118,11 @@ function Register() {
           <label htmlFor="role">Account role</label>
           <select
             id="role"
-            name="role"
-            value={formData.role}
-            onChange={handleChange}
             className="auth-select"
+            value="developer"
+            disabled
           >
             <option value="developer">Developer</option>
-            <option value="team_leader">Team Leader</option>
           </select>
 
           <label htmlFor="register-password">Password</label>
@@ -101,7 +136,8 @@ function Register() {
               value={formData.password}
               onChange={handleChange}
               required
-              minLength={8}
+              minLength={12}
+              maxLength={128}
             />
             <button
               type="button"
@@ -124,12 +160,17 @@ function Register() {
               value={formData.confirmPassword}
               onChange={handleChange}
               required
-              minLength={8}
+              minLength={12}
+              maxLength={128}
             />
           </div>
 
-          <button type="submit" className="auth-button">
-            Create Account
+          <button
+            type="submit"
+            className="auth-button"
+            disabled={loading}
+          >
+            {loading ? "Creating Account..." : "Create Account"}
           </button>
 
           {message && <p className="auth-message">{message}</p>}

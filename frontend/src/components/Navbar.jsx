@@ -9,11 +9,29 @@ import {
   Settings,
   LogOut,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import "../styles/navbar.css";
 
 function Navbar({ onMenuClick, title = "Dashboard" }) {
   const [profileOpen, setProfileOpen] = useState(false);
+
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (error) {
+      console.error("Logout error:", error);
+    } finally {
+      setProfileOpen(false);
+      navigate("/login", { replace: true });
+    }
+  };
+
+  const displayName = user?.full_name || "Developer";
+  const initial = displayName.charAt(0).toUpperCase();
 
   return (
     <header className="navbar">
@@ -58,32 +76,44 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
             onClick={() => setProfileOpen(!profileOpen)}
             aria-expanded={profileOpen}
           >
-            <div className="profile-avatar">D</div>
+            <div className="profile-avatar">{initial}</div>
+
             <div className="profile-info">
-              <strong>Developer</strong>
-              <span>Developer</span>
+              <strong>{displayName}</strong>
+              <span>{user?.role || "Developer"}</span>
             </div>
+
             <ChevronDown size={16} />
           </button>
 
           {profileOpen && (
             <div className="profile-dropdown">
-              <Link to="/profile" onClick={() => setProfileOpen(false)}>
+              <Link
+                to="/profile"
+                onClick={() => setProfileOpen(false)}
+              >
                 <User size={17} />
                 My Profile
               </Link>
 
-              <Link to="/settings" onClick={() => setProfileOpen(false)}>
+              <Link
+                to="/settings"
+                onClick={() => setProfileOpen(false)}
+              >
                 <Settings size={17} />
                 Settings
               </Link>
 
               <div className="dropdown-divider"></div>
 
-              <Link to="/login" onClick={() => setProfileOpen(false)}>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="logout-button"
+              >
                 <LogOut size={17} />
                 Logout
-              </Link>
+              </button>
             </div>
           )}
         </div>

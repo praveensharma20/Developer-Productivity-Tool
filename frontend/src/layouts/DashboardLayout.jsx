@@ -1,13 +1,37 @@
 
 import { useState } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import {
+  Outlet,
+  useLocation,
+  Navigate,
+} from "react-router-dom";
+
+import { useAuth } from "../context/AuthContext";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import "../styles/dashboard.css";
 
 function DashboardLayout() {
+  const { user, loading } = useAuth();
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+
+  // Wait until the existing login session is checked
+  if (loading) {
+    return <div className="dashboard-panel">Loading...</div>;
+  }
+
+  // Redirect users who are not logged in
+  if (!user) {
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ from: location }}
+      />
+    );
+  }
 
   const pageTitles = {
     "/dashboard": "Dashboard",
@@ -23,6 +47,7 @@ function DashboardLayout() {
     "/analytics": "Analytics",
     "/team": "Team",
     "/settings": "Settings",
+    "/profile": "Profile",
   };
 
   const title = pageTitles[location.pathname] || "Dashboard";

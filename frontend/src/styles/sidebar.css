@@ -134,6 +134,7 @@
 }
 
 .sidebar-logout {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -142,6 +143,10 @@
   font-size: 13px;
   text-decoration: none;
   border-radius: 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
 }
 
 .sidebar-logout:hover {

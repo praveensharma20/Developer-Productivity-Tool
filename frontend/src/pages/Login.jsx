@@ -96,7 +96,7 @@ function Login() {
               <input type="checkbox" />
               Remember me
             </label>
-            <a href="#forgot-password">Forgot password?</a>
+            <Link to="/forgot-password">Forgot password?</Link>
           </div>
 
           <button

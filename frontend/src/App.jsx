@@ -9,11 +9,13 @@ import {
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
+import PasswordRecovery from "./pages/PasswordRecovery";
 import Dashboard from "./pages/Dashboard";
 import DashboardLayout from "./layouts/DashboardLayout";
 import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
 import Snippets from "./pages/Snippets";
+import WorkLogs from "./pages/WorkLogs";
 
 // Temporary page for modules under development
 function ComingSoon() {
@@ -49,6 +51,8 @@ function App() {
 
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<PasswordRecovery />} />
+        <Route path="/password-reset" element={<PasswordRecovery />} />
 
         {/* Dashboard layout and application routes */}
         <Route element={<DashboardLayout />}>
@@ -59,10 +63,10 @@ function App() {
           <Route path="/snippets" element={<Snippets  />} />
           <Route path="/editor" element={<ComingSoon />} />
           <Route path="/github" element={<ComingSoon />} />
-          <Route path="/time-tracking" element={<ComingSoon />} />
+          <Route path="/time-tracking" element={<WorkLogs />} />
           <Route path="/pomodoro" element={<ComingSoon />} />
           <Route path="/bugs" element={<ComingSoon />} />
-          <Route path="/work-logs" element={<ComingSoon />} />
+          <Route path="/work-logs" element={<WorkLogs />} />
           <Route path="/analytics" element={<ComingSoon />} />
           <Route path="/team" element={<ComingSoon />} />
           <Route path="/settings" element={<ComingSoon />} />

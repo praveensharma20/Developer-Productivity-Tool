@@ -6,6 +6,8 @@ export const authAPI = {
   login: (data) => api.post("/api/auth/login", data),
   logout: () => api.post("/api/auth/logout"),
   getMe: () => api.get("/api/auth/me"),
+  requestPasswordReset: (email) => api.post("/api/auth/password-reset/request", { email }),
+  confirmPasswordReset: (token, new_password) => api.post("/api/auth/password-reset/confirm", { token, new_password }),
 };
 
 export const projectAPI = {
@@ -20,4 +22,19 @@ export const taskAPI = {
   create: (data) => api.post("/api/tasks", data),
   getById: (id) => api.get(`/api/tasks/${id}`),
   update: (id, data) => api.patch(`/api/tasks/${id}`, data),
+};
+
+export const dashboardAPI = {
+  getSummary: () => api.get("/api/dashboard/summary"),
+};
+
+export const workLogAPI = {
+  getAll: (params) => api.get("/api/work-logs", { params }),
+  create: (data) => api.post("/api/work-logs", data),
+  update: (id, data) => api.patch(`/api/work-logs/${id}`, data),
+  delete: (id) => api.delete(`/api/work-logs/${id}`),
+};
+
+export const productivityAPI = {
+  predictScore: (data) => api.post("/api/ml/productivity-score/predict", data),
 };

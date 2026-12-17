@@ -1,5 +1,6 @@
 
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import {
   LayoutDashboard,
   FolderKanban,
@@ -21,6 +22,8 @@ import {
 import "../styles/sidebar.css";
 
 function Sidebar({ isOpen, onClose }) {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const menuItems = [
     { title: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
     { title: "My Projects", path: "/projects", icon: FolderKanban },
@@ -36,6 +39,15 @@ function Sidebar({ isOpen, onClose }) {
     { title: "Team", path: "/team", icon: Users },
     { title: "Settings", path: "/settings", icon: Settings },
   ];
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      onClose?.();
+      navigate("/login", { replace: true });
+    }
+  };
 
   return (
     <>
@@ -90,22 +102,22 @@ function Sidebar({ isOpen, onClose }) {
 
         <div className="sidebar-bottom">
           <div className="sidebar-user">
-            <div className="sidebar-avatar">D</div>
+            <div className="sidebar-avatar">{user?.full_name?.charAt(0)?.toUpperCase() || "D"}</div>
 
             <div className="sidebar-user-info">
-              <strong>Developer</strong>
-              <span>My Workspace</span>
+              <strong>{user?.full_name || "Developer"}</strong>
+              <span>{user?.role?.replaceAll("_", " ") || "developer"}</span>
             </div>
           </div>
 
-          <NavLink
-            to="/login"
+          <button
             className="sidebar-logout"
-            onClick={onClose}
+            onClick={handleLogout}
+            type="button"
           >
             <LogOut size={19} />
             <span>Logout</span>
-          </NavLink>
+          </button>
         </div>
       </aside>
     </>

@@ -8,6 +8,7 @@ from app.schemas.auth import (
 )
 from app.schemas.project import ProjectCreate, ProjectRead, ProjectUpdate
 from app.schemas.task import TaskCreate, TaskRead, TaskUpdate
+from app.schemas.work_log import WorkLogCreate, WorkLogRead, WorkLogUpdate
 
 __all__ = [
     "LoginRequest",
@@ -22,4 +23,7 @@ __all__ = [
     "TaskUpdate",
     "TokenResponse",
     "UserRead",
+    "WorkLogCreate",
+    "WorkLogRead",
+    "WorkLogUpdate",
 ]

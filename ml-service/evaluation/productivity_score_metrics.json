@@ -1,0 +1,19 @@
+{
+  "target": "Productivity_Score",
+  "records_used": 7545,
+  "training_records": 6036,
+  "test_records": 1509,
+  "mae": 11.424,
+  "rmse": 13.97,
+  "r2": 0.3308,
+  "features": [
+    "Job_Role",
+    "Experience_Years",
+    "Company_Size",
+    "Work_Hours_Per_Day",
+    "Meetings_Per_Day",
+    "Internet_Speed_Mbps",
+    "Work_Environment"
+  ],
+  "note": "Demo estimate trained on a public Kaggle dataset; not a judgment of an individual developer."
+}

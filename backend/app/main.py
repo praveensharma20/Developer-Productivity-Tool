@@ -1,7 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routes import auth_router, projects_router, tasks_router
+from app.routes import (
+    auth_router,
+    dashboard_router,
+    productivity_prediction_router,
+    projects_router,
+    tasks_router,
+    work_logs_router,
+)
 
 
 app = FastAPI(
@@ -21,6 +28,9 @@ app.add_middleware(
 app.include_router(projects_router)
 app.include_router(tasks_router)
 app.include_router(auth_router)
+app.include_router(dashboard_router)
+app.include_router(work_logs_router)
+app.include_router(productivity_prediction_router)
 
 
 @app.get("/health", tags=["health"])

@@ -12,6 +12,7 @@ class ProjectCreate(BaseModel):
     description: str | None = None
     status: ProjectStatus = "active"
     owner_id: int | None = None
+    team_id: int | None = None
 
 
 class ProjectUpdate(BaseModel):
@@ -19,6 +20,7 @@ class ProjectUpdate(BaseModel):
     description: str | None = None
     status: ProjectStatus | None = None
     owner_id: int | None = None
+    team_id: int | None = None
 
 
 class ProjectRead(BaseModel):
@@ -29,5 +31,6 @@ class ProjectRead(BaseModel):
     description: str | None
     status: ProjectStatus
     owner_id: int | None
+    team_id: int | None
     created_at: datetime
     updated_at: datetime

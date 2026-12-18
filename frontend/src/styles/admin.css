@@ -1,0 +1,32 @@
+.admin-page { color: var(--text-primary, #e2e8f0); display: grid; gap: 20px; }
+.admin-heading, .admin-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.admin-heading h2, .admin-section-heading h3 { margin: 0 0 6px; }
+.admin-heading p, .admin-section-heading p, .admin-muted { color: var(--text-secondary, #94a3b8); margin: 0; }
+.admin-refresh, .admin-create-team button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 8px; padding: 10px 14px; color: white; background: #6366f1; font-weight: 600; cursor: pointer; }
+.admin-alert { border-radius: 8px; padding: 12px 14px; }
+.admin-error { color: #fecaca; background: #7f1d1d; }
+.admin-success { color: #bbf7d0; background: #14532d; }
+.admin-stats { display: grid; grid-template-columns: repeat(5, minmax(130px, 1fr)); gap: 12px; }
+.admin-stat, .admin-panel, .admin-team-card { border: 1px solid var(--border-color, #334155); border-radius: 11px; background: var(--card-bg, #1e293b); }
+.admin-stat { padding: 15px; display: grid; gap: 8px; }
+.admin-stat svg { color: #a5b4fc; }
+.admin-stat span, .admin-team-title span { color: var(--text-secondary, #94a3b8); font-size: 13px; }
+.admin-stat strong { font-size: 22px; }
+.admin-panel { padding: 18px; min-width: 0; }
+.admin-section-heading { margin-bottom: 16px; }
+.admin-create-team { display: flex; gap: 10px; margin-bottom: 16px; }
+.admin-create-team input, .admin-team-card select, .admin-table select { min-width: 0; border: 1px solid var(--border-color, #334155); border-radius: 7px; padding: 9px 10px; background: #0f172a; color: var(--text-primary, #e2e8f0); }
+.admin-create-team input { flex: 1; }
+.admin-team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.admin-team-card { padding: 14px; display: grid; gap: 14px; }
+.admin-team-title { display: flex; align-items: center; gap: 10px; }
+.admin-team-title svg { color: #a5b4fc; }
+.admin-team-title div { display: grid; gap: 3px; }
+.admin-team-card label { display: grid; gap: 6px; font-size: 13px; color: var(--text-secondary, #94a3b8); }
+.admin-table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.admin-table th, .admin-table td { padding: 11px 9px; border-bottom: 1px solid var(--border-color, #334155); white-space: nowrap; }
+.admin-table th { color: var(--text-secondary, #94a3b8); font-weight: 600; }
+.admin-role-label { color: #c4b5fd; font-weight: 600; }
+@media (max-width: 800px) { .admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .admin-heading, .admin-create-team { align-items: stretch; flex-direction: column; } }

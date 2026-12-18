@@ -46,6 +46,7 @@ function DashboardLayout() {
     "/work-logs": "Daily Work Logs",
     "/analytics": "Analytics",
     "/team": "Team",
+    "/admin": "Admin Dashboard",
     "/settings": "Settings",
     "/profile": "Profile",
   };

@@ -81,6 +81,9 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     if not user.is_active:
         raise HTTPException(status_code=403, detail="This account is inactive")
 
+    user.login_count += 1
+    user.last_login_at = datetime.now(timezone.utc)
+    db.commit()
     token = create_access_token(user.id, user.auth_version)
     return TokenResponse(
         access_token=token,

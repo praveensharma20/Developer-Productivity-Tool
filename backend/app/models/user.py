@@ -5,6 +5,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    ForeignKey,
     Integer,
     String,
     func,
@@ -66,6 +67,14 @@ class User(Base):
 
     # Incrementing this invalidates previously issued access tokens.
     auth_version: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+
+    team_id: Mapped[int | None] = mapped_column(
+        ForeignKey("teams.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    login_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_login_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # Only a hash of the one-time password-reset token is stored.
     password_reset_token_hash: Mapped[str | None] = mapped_column(

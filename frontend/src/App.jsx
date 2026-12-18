@@ -16,6 +16,9 @@ import Projects from "./pages/Projects";
 import Tasks from "./pages/Tasks";
 import Snippets from "./pages/Snippets";
 import WorkLogs from "./pages/WorkLogs";
+import Admin from "./pages/Admin";
+import Team from "./pages/Team";
+import { useAuth } from "./context/AuthContext";
 
 // Temporary page for modules under development
 function ComingSoon() {
@@ -39,6 +42,11 @@ function ComingSoon() {
   );
 }
 
+function AdminOnly() {
+  const { user } = useAuth();
+  return user?.role === "admin" ? <Admin /> : <Navigate to="/dashboard" replace />;
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -57,6 +65,7 @@ function App() {
         {/* Dashboard layout and application routes */}
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/admin" element={<AdminOnly />} />
 
           <Route path="/projects" element={<Projects />} />
           <Route path="/tasks" element={<Tasks />} />
@@ -68,7 +77,7 @@ function App() {
           <Route path="/bugs" element={<ComingSoon />} />
           <Route path="/work-logs" element={<WorkLogs />} />
           <Route path="/analytics" element={<ComingSoon />} />
-          <Route path="/team" element={<ComingSoon />} />
+          <Route path="/team" element={<Team />} />
           <Route path="/settings" element={<ComingSoon />} />
           <Route path="/profile" element={<ComingSoon />} />
         </Route>

@@ -38,3 +38,19 @@ export const workLogAPI = {
 export const productivityAPI = {
   predictScore: (data) => api.post("/api/ml/productivity-score/predict", data),
 };
+
+export const adminAPI = {
+  getUsers: () => api.get("/api/admin/users"),
+  updateRole: (userId, role) => api.patch("/api/admin/users/" + userId + "/role", { role }),
+  setUserTeam: (userId, team_id) => api.patch("/api/admin/users/" + userId + "/team", { team_id }),
+  getTeams: () => api.get("/api/admin/teams"),
+  createTeam: (name) => api.post("/api/admin/teams", { name }),
+  setTeamLeader: (teamId, leader_id) => api.patch("/api/admin/teams/" + teamId + "/leader", { leader_id }),
+  setProjectTeam: (projectId, team_id) => api.patch("/api/admin/projects/" + projectId + "/team", { team_id }),
+};
+
+export const teamAPI = {
+  getOverview: () => api.get("/api/team/overview"),
+  assignProjectOwner: (projectId, owner_id) => api.patch("/api/team/projects/" + projectId + "/owner", { owner_id }),
+  assignTask: (taskId, assignee_id) => api.patch("/api/team/tasks/" + taskId + "/assignee", { assignee_id }),
+};

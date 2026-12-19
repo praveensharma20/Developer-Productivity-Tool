@@ -2,6 +2,7 @@ from app.routes.auth import router as auth_router
 from app.routes.admin import router as admin_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.projects import router as projects_router
+from app.routes.snippets import router as snippets_router
 from app.routes.productivity_prediction import router as productivity_prediction_router
 from app.routes.tasks import router as tasks_router
 from app.routes.team import router as team_router
@@ -12,6 +13,7 @@ __all__ = [
     "admin_router",
     "dashboard_router",
     "projects_router",
+    "snippets_router",
     "productivity_prediction_router",
     "tasks_router",
     "team_router",

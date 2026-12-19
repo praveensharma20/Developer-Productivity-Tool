@@ -18,6 +18,8 @@ import Snippets from "./pages/Snippets";
 import WorkLogs from "./pages/WorkLogs";
 import Admin from "./pages/Admin";
 import Team from "./pages/Team";
+import CodeEditor from "./pages/CodeEditor";
+import Pomodoro from "./pages/Pomodoro";
 import { useAuth } from "./context/AuthContext";
 
 // Temporary page for modules under development
@@ -70,10 +72,10 @@ function App() {
           <Route path="/projects" element={<Projects />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/snippets" element={<Snippets  />} />
-          <Route path="/editor" element={<ComingSoon />} />
+          <Route path="/editor" element={<CodeEditor />} />
           <Route path="/github" element={<ComingSoon />} />
           <Route path="/time-tracking" element={<WorkLogs />} />
-          <Route path="/pomodoro" element={<ComingSoon />} />
+          <Route path="/pomodoro" element={<Pomodoro />} />
           <Route path="/bugs" element={<ComingSoon />} />
           <Route path="/work-logs" element={<WorkLogs />} />
           <Route path="/analytics" element={<ComingSoon />} />

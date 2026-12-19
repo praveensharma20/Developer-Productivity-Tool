@@ -35,6 +35,13 @@ export const workLogAPI = {
   delete: (id) => api.delete(`/api/work-logs/${id}`),
 };
 
+export const snippetAPI = {
+  getAll: () => api.get("/api/snippets"),
+  create: (data) => api.post("/api/snippets", data),
+  update: (id, data) => api.patch(`/api/snippets/${id}`, data),
+  delete: (id) => api.delete(`/api/snippets/${id}`),
+};
+
 export const productivityAPI = {
   predictScore: (data) => api.post("/api/ml/productivity-score/predict", data),
 };

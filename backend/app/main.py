@@ -7,6 +7,7 @@ from app.routes import (
     dashboard_router,
     productivity_prediction_router,
     projects_router,
+    snippets_router,
     tasks_router,
     team_router,
     work_logs_router,
@@ -28,6 +29,7 @@ app.add_middleware(
 )
 
 app.include_router(projects_router)
+app.include_router(snippets_router)
 app.include_router(tasks_router)
 app.include_router(team_router)
 app.include_router(auth_router)

@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
@@ -10,59 +9,8 @@ import {
   X,
   Check,
 } from "lucide-react";
+import { snippetAPI } from "../services/api";
 import "../styles/snippets.css";
-
-const initialSnippets = [
-  {
-    id: 1,
-    title: "Python Hello World",
-    language: "Python",
-    description: "Basic Python program.",
-    code: 'print("Hello, World!")',
-    createdAt: "2026-12-10",
-  },
-  {
-    id: 2,
-    title: "React useState Example",
-    language: "JavaScript",
-    description: "A simple React state example.",
-    code: `import { useState } from "react";
-
-function Counter() {
-  const [count, setCount] = useState(0);
-
-  return (
-    <button onClick={() => setCount(count + 1)}>
-      Count: {count}
-    </button>
-  );
-}
-
-export default Counter;`,
-    createdAt: "2026-12-11",
-  },
-  {
-    id: 3,
-    title: "CSS Center Content",
-    language: "CSS",
-    description: "Center an element using Flexbox.",
-    code: `.container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 100vh;
-}`,
-    createdAt: "2026-12-12",
-  },
-  {
-    id: 4,
-    title: "Python List Comprehension",
-    language: "Python",
-    description: "Create a list of squared numbers.",
-    code: "numbers = [1, 2, 3, 4, 5]\nsquares = [n ** 2 for n in numbers]\nprint(squares)",
-    createdAt: "2026-12-13",
-  },
-];
 
 const emptySnippet = {
   title: "",
@@ -72,7 +20,7 @@ const emptySnippet = {
 };
 
 function Snippets() {
-  const [snippets, setSnippets] = useState(initialSnippets);
+  const [snippets, setSnippets] = useState([]);
   const [search, setSearch] = useState("");
   const [languageFilter, setLanguageFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
@@ -80,6 +28,29 @@ function Snippets() {
   const [formData, setFormData] = useState(emptySnippet);
   const [copiedId, setCopiedId] = useState(null);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const loadSnippets = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await snippetAPI.getAll();
+      setSnippets(response.data);
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          "Could not load snippets. Check that you are signed in and the backend is running."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSnippets();
+  }, []);
 
   const resetForm = () => {
     setFormData(emptySnippet);
@@ -87,29 +58,29 @@ function Snippets() {
     setShowForm(false);
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (editingId) {
-      setSnippets((current) =>
-        current.map((snippet) =>
-          snippet.id === editingId
-            ? { ...snippet, ...formData }
-            : snippet
-        )
-      );
-    } else {
-      setSnippets((current) => [
-        ...current,
-        {
-          ...formData,
-          id: Date.now(),
-          createdAt: new Date().toISOString().slice(0, 10),
-        },
-      ]);
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+    const payload = {
+      ...formData,
+      title: formData.title.trim(),
+      language: formData.language.trim(),
+      description: formData.description.trim(),
+      code: formData.code,
+    };
+    try {
+      if (editingId) await snippetAPI.update(editingId, payload);
+      else await snippetAPI.create(payload);
+      resetForm();
+      setMessage(editingId ? "Snippet updated." : "Snippet saved.");
+      await loadSnippets();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Could not save this snippet.");
+    } finally {
+      setSaving(false);
     }
-
-    resetForm();
   };
 
   const handleEdit = (snippet) => {
@@ -123,11 +94,16 @@ function Snippets() {
     setShowForm(true);
   };
 
-  const handleDelete = (id) => {
-    if (window.confirm("Delete this code snippet?")) {
-      setSnippets((current) =>
-        current.filter((snippet) => snippet.id !== id)
-      );
+  const handleDelete = async (snippet) => {
+    if (!window.confirm(`Delete “${snippet.title}”?`)) return;
+    setError("");
+    setMessage("");
+    try {
+      await snippetAPI.delete(snippet.id);
+      setMessage("Snippet deleted.");
+      await loadSnippets();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Could not delete this snippet.");
     }
   };
 
@@ -135,36 +111,31 @@ function Snippets() {
     try {
       await navigator.clipboard.writeText(snippet.code);
       setCopiedId(snippet.id);
-      setMessage("Code copied successfully!");
-
-      setTimeout(() => {
-        setCopiedId(null);
-        setMessage("");
-      }, 2000);
+      setMessage("Code copied successfully.");
+      window.setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      setMessage("Unable to copy. Please copy the code manually.");
+      setError("Unable to copy. Please copy the code manually.");
     }
   };
 
-  const filteredSnippets = snippets.filter((snippet) => {
+  const filteredSnippets = useMemo(() => {
     const searchText = search.toLowerCase();
+    return snippets.filter((snippet) => {
+      const matchesSearch = [
+        snippet.title,
+        snippet.description,
+        snippet.code,
+      ].some((value) => value.toLowerCase().includes(searchText));
+      return (
+        matchesSearch &&
+        (languageFilter === "All" || snippet.language === languageFilter)
+      );
+    });
+  }, [snippets, search, languageFilter]);
 
-    const matchesSearch =
-      snippet.title.toLowerCase().includes(searchText) ||
-      snippet.description.toLowerCase().includes(searchText) ||
-      snippet.code.toLowerCase().includes(searchText);
-
-    const matchesLanguage =
-      languageFilter === "All" ||
-      snippet.language === languageFilter;
-
-    return matchesSearch && matchesLanguage;
-  });
-
-  const languages = [
-    "All",
-    ...new Set(snippets.map((snippet) => snippet.language)),
-  ];
+  const languages = ["All", ...new Set(snippets.map((snippet) => snippet.language))];
+  const countLanguage = (language) =>
+    snippets.filter((snippet) => snippet.language === language).length;
 
   return (
     <div className="snippets-page">
@@ -181,41 +152,23 @@ function Snippets() {
             setShowForm(true);
           }}
         >
-          <Plus size={19} />
-          New Snippet
+          <Plus size={19} /> New Snippet
         </button>
       </div>
+
+      {error && <p className="snippet-error" role="alert">{error}</p>}
+      {message && <p className="snippet-message" role="status">{message}</p>}
 
       <div className="snippet-stats">
         <div className="snippet-stat-card">
           <Code2 size={24} />
-          <div>
-            <span>Total Snippets</span>
-            <h3>{snippets.length}</h3>
-          </div>
+          <div><span>Total Snippets</span><h3>{snippets.length}</h3></div>
         </div>
-
-        <div className="snippet-stat-card">
-          <span>JavaScript</span>
-          <h3>
-            {snippets.filter((s) => s.language === "JavaScript").length}
-          </h3>
-        </div>
-
-        <div className="snippet-stat-card">
-          <span>Python</span>
-          <h3>
-            {snippets.filter((s) => s.language === "Python").length}
-          </h3>
-        </div>
-
+        <div className="snippet-stat-card"><span>JavaScript</span><h3>{countLanguage("JavaScript")}</h3></div>
+        <div className="snippet-stat-card"><span>Python</span><h3>{countLanguage("Python")}</h3></div>
         <div className="snippet-stat-card">
           <span>Other Languages</span>
-          <h3>
-            {snippets.filter(
-              (s) => !["JavaScript", "Python"].includes(s.language)
-            ).length}
-          </h3>
+          <h3>{snippets.filter((s) => !["JavaScript", "Python"].includes(s.language)).length}</h3>
         </div>
       </div>
 
@@ -225,80 +178,38 @@ function Snippets() {
           <input
             placeholder="Search snippets or code..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(event) => setSearch(event.target.value)}
           />
         </div>
-
-        <select
-          value={languageFilter}
-          onChange={(e) => setLanguageFilter(e.target.value)}
-        >
+        <select value={languageFilter} onChange={(event) => setLanguageFilter(event.target.value)}>
           {languages.map((language) => (
-            <option key={language} value={language}>
-              {language === "All" ? "All Languages" : language}
-            </option>
+            <option key={language} value={language}>{language === "All" ? "All Languages" : language}</option>
           ))}
         </select>
       </div>
 
-      {message && (
-        <p className="snippet-message" role="status">
-          {message}
-        </p>
-      )}
-
       <div className="snippets-grid">
-        {filteredSnippets.length > 0 ? (
+        {loading ? (
+          <p>Loading snippets…</p>
+        ) : filteredSnippets.length > 0 ? (
           filteredSnippets.map((snippet) => (
             <div className="snippet-card" key={snippet.id}>
               <div className="snippet-card-header">
                 <div className="snippet-title">
-                  <div className="snippet-icon">
-                    <Code2 size={20} />
-                  </div>
-                  <div>
-                    <h3>{snippet.title}</h3>
-                    <span>{snippet.language}</span>
-                  </div>
+                  <div className="snippet-icon"><Code2 size={20} /></div>
+                  <div><h3>{snippet.title}</h3><span>{snippet.language}</span></div>
                 </div>
-
                 <div className="snippet-actions">
-                  <button
-                    onClick={() => handleEdit(snippet)}
-                    aria-label="Edit snippet"
-                  >
-                    <Pencil size={17} />
-                  </button>
-                  <button
-                    className="snippet-delete"
-                    onClick={() => handleDelete(snippet.id)}
-                    aria-label="Delete snippet"
-                  >
-                    <Trash2 size={17} />
-                  </button>
+                  <button onClick={() => handleEdit(snippet)} aria-label="Edit snippet"><Pencil size={17} /></button>
+                  <button className="snippet-delete" onClick={() => handleDelete(snippet)} aria-label="Delete snippet"><Trash2 size={17} /></button>
                 </div>
               </div>
-
-              <p className="snippet-description">
-                {snippet.description || "No description provided."}
-              </p>
-
-              <pre className="snippet-code">
-                <code>{snippet.code}</code>
-              </pre>
-
+              <p className="snippet-description">{snippet.description || "No description provided."}</p>
+              <pre className="snippet-code"><code>{snippet.code}</code></pre>
               <div className="snippet-card-footer">
-                <span>Created: {snippet.createdAt}</span>
-
-                <button
-                  className="snippet-copy-btn"
-                  onClick={() => handleCopy(snippet)}
-                >
-                  {copiedId === snippet.id ? (
-                    <Check size={16} />
-                  ) : (
-                    <Copy size={16} />
-                  )}
+                <span>Created: {new Date(snippet.created_at).toLocaleDateString()}</span>
+                <button className="snippet-copy-btn" onClick={() => handleCopy(snippet)}>
+                  {copiedId === snippet.id ? <Check size={16} /> : <Copy size={16} />}
                   {copiedId === snippet.id ? "Copied" : "Copy Code"}
                 </button>
               </div>
@@ -307,8 +218,8 @@ function Snippets() {
         ) : (
           <div className="snippet-empty">
             <Code2 size={35} />
-            <h3>No snippets found</h3>
-            <p>Try another search or create a new snippet.</p>
+            <h3>{snippets.length ? "No snippets found" : "No snippets yet"}</h3>
+            <p>{snippets.length ? "Try another search or language." : "Create a snippet to save and reuse your code."}</p>
           </div>
         )}
       </div>
@@ -318,71 +229,21 @@ function Snippets() {
           <form className="snippet-form" onSubmit={handleSubmit}>
             <div className="snippet-form-header">
               <h3>{editingId ? "Edit Snippet" : "Add New Snippet"}</h3>
-              <button type="button" onClick={resetForm}>
-                <X size={21} />
-              </button>
+              <button type="button" onClick={resetForm} aria-label="Close"><X size={21} /></button>
             </div>
-
             <label>Snippet Title</label>
-            <input
-              value={formData.title}
-              onChange={(e) =>
-                setFormData({ ...formData, title: e.target.value })
-              }
-              placeholder="Enter snippet title"
-              required
-            />
-
+            <input maxLength="120" value={formData.title} onChange={(event) => setFormData({ ...formData, title: event.target.value })} placeholder="Enter snippet title" required />
             <label>Programming Language</label>
-            <select
-              value={formData.language}
-              onChange={(e) =>
-                setFormData({ ...formData, language: e.target.value })
-              }
-            >
-              <option>JavaScript</option>
-              <option>Python</option>
-              <option>Java</option>
-              <option>C</option>
-              <option>C++</option>
-              <option>HTML</option>
-              <option>CSS</option>
-              <option>SQL</option>
-              <option>TypeScript</option>
-              <option>Other</option>
+            <select value={formData.language} onChange={(event) => setFormData({ ...formData, language: event.target.value })}>
+              <option>JavaScript</option><option>Python</option><option>Java</option><option>C</option><option>C++</option><option>HTML</option><option>CSS</option><option>SQL</option><option>TypeScript</option><option>Other</option>
             </select>
-
             <label>Description</label>
-            <input
-              value={formData.description}
-              onChange={(e) =>
-                setFormData({ ...formData, description: e.target.value })
-              }
-              placeholder="What does this code do?"
-            />
-
+            <input maxLength="500" value={formData.description} onChange={(event) => setFormData({ ...formData, description: event.target.value })} placeholder="What does this code do?" />
             <label>Code</label>
-            <textarea
-              className="snippet-code-input"
-              value={formData.code}
-              onChange={(e) =>
-                setFormData({ ...formData, code: e.target.value })
-              }
-              placeholder="Paste your code here..."
-              required
-            />
-
+            <textarea className="snippet-code-input" maxLength="50000" value={formData.code} onChange={(event) => setFormData({ ...formData, code: event.target.value })} placeholder="Paste your code here..." required />
             <div className="snippet-form-actions">
-              <button
-                type="button"
-                className="snippet-cancel-btn"
-                onClick={resetForm}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="snippet-save-btn">
-                {editingId ? "Update Snippet" : "Save Snippet"}
-              </button>
+              <button type="button" className="snippet-cancel-btn" onClick={resetForm} disabled={saving}>Cancel</button>
+              <button type="submit" className="snippet-save-btn" disabled={saving}>{saving ? "Saving…" : editingId ? "Update Snippet" : "Save Snippet"}</button>
             </div>
           </form>
         </div>

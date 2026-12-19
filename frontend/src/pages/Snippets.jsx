@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
@@ -32,7 +32,7 @@ function Snippets() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const loadSnippets = async () => {
+  const loadSnippets = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
@@ -46,11 +46,11 @@ function Snippets() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadSnippets();
-  }, []);
+  }, [loadSnippets]);
 
   const resetForm = () => {
     setFormData(emptySnippet);

@@ -20,6 +20,7 @@ import Admin from "./pages/Admin";
 import Team from "./pages/Team";
 import CodeEditor from "./pages/CodeEditor";
 import Pomodoro from "./pages/Pomodoro";
+import Bugs from "./pages/Bugs";
 import { useAuth } from "./context/AuthContext";
 
 // Temporary page for modules under development
@@ -76,7 +77,7 @@ function App() {
           <Route path="/github" element={<ComingSoon />} />
           <Route path="/time-tracking" element={<WorkLogs />} />
           <Route path="/pomodoro" element={<Pomodoro />} />
-          <Route path="/bugs" element={<ComingSoon />} />
+          <Route path="/bugs" element={<Bugs />} />
           <Route path="/work-logs" element={<WorkLogs />} />
           <Route path="/analytics" element={<ComingSoon />} />
           <Route path="/team" element={<Team />} />

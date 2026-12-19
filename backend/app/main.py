@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routes import (
     admin_router,
     auth_router,
+    bugs_router,
     dashboard_router,
     productivity_prediction_router,
     projects_router,
@@ -29,6 +30,7 @@ app.add_middleware(
 )
 
 app.include_router(projects_router)
+app.include_router(bugs_router)
 app.include_router(snippets_router)
 app.include_router(tasks_router)
 app.include_router(team_router)

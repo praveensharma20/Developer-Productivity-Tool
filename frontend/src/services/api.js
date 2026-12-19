@@ -42,6 +42,14 @@ export const snippetAPI = {
   delete: (id) => api.delete(`/api/snippets/${id}`),
 };
 
+export const bugAPI = {
+  getAll: () => api.get("/api/bugs"),
+  getAssignees: () => api.get("/api/bugs/assignees"),
+  create: (data) => api.post("/api/bugs", data),
+  update: (id, data) => api.patch(`/api/bugs/${id}`, data),
+  delete: (id) => api.delete(`/api/bugs/${id}`),
+};
+
 export const productivityAPI = {
   predictScore: (data) => api.post("/api/ml/productivity-score/predict", data),
 };

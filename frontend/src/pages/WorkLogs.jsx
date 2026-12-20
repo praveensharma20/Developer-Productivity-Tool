@@ -1,10 +1,25 @@
 import { useEffect, useState } from "react";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Pencil, Play, Plus, Square, Trash2, X } from "lucide-react";
 import { taskAPI, workLogAPI } from "../services/api";
 import "../styles/work-logs.css";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const emptyForm = { task_id: "", work_date: today(), duration_minutes: "60", summary: "" };
+const TIMER_STORAGE_KEY = "dev-productivity-active-timer";
+
+const localDate = () => {
+  const date = new Date();
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 10);
+};
+
+const formatTimer = (milliseconds) => {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, "0");
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, "0");
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  return `${hours}:${minutes}:${seconds}`;
+};
 
 function WorkLogs() {
   const [logs, setLogs] = useState([]);
@@ -15,6 +30,18 @@ function WorkLogs() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [timerTaskId, setTimerTaskId] = useState("");
+  const [timerSummary, setTimerSummary] = useState("");
+  const [activeTimer, setActiveTimer] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY));
+      return saved && Number.isFinite(saved.startedAt) && typeof saved.summary === "string" ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const [elapsed, setElapsed] = useState(() => activeTimer ? Date.now() - activeTimer.startedAt : 0);
+  const [savingTimer, setSavingTimer] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -34,6 +61,14 @@ function WorkLogs() {
   };
 
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (!activeTimer) return undefined;
+    const updateElapsed = () => setElapsed(Math.max(0, Date.now() - activeTimer.startedAt));
+    updateElapsed();
+    const intervalId = window.setInterval(updateElapsed, 1000);
+    return () => window.clearInterval(intervalId);
+  }, [activeTimer]);
 
   const resetForm = () => {
     setForm(emptyForm);
@@ -85,6 +120,48 @@ function WorkLogs() {
     }
   };
 
+  const startTimer = () => {
+    const summary = timerSummary.trim();
+    if (!summary) {
+      setError("Enter a short work summary before starting the timer.");
+      return;
+    }
+    const timer = { startedAt: Date.now(), taskId: timerTaskId || null, summary };
+    localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(timer));
+    setActiveTimer(timer);
+    setElapsed(0);
+    setError("");
+  };
+
+  const stopTimer = async () => {
+    if (!activeTimer) return;
+    const durationMinutes = Math.max(1, Math.ceil((Date.now() - activeTimer.startedAt) / 60_000));
+    if (durationMinutes > 1440) {
+      setError("This timer ran longer than 24 hours. Stop it and add the work log manually.");
+      return;
+    }
+    setSavingTimer(true);
+    setError("");
+    try {
+      await workLogAPI.create({
+        task_id: activeTimer.taskId ? Number(activeTimer.taskId) : null,
+        work_date: localDate(),
+        duration_minutes: durationMinutes,
+        summary: activeTimer.summary,
+      });
+      localStorage.removeItem(TIMER_STORAGE_KEY);
+      setActiveTimer(null);
+      setElapsed(0);
+      setTimerSummary("");
+      setTimerTaskId("");
+      await load();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Could not save the timed work log. The timer is still active; try again.");
+    } finally {
+      setSavingTimer(false);
+    }
+  };
+
   const taskNames = Object.fromEntries(tasks.map((task) => [task.id, task.title]));
   const totalMinutes = logs.reduce((sum, log) => sum + log.duration_minutes, 0);
 
@@ -101,6 +178,33 @@ function WorkLogs() {
         <span>Time recorded in these logs</span>
         <strong>{Math.floor(totalMinutes / 60)}h {totalMinutes % 60}m</strong>
       </div>
+
+      <section className="work-log-timer" aria-label="Time tracking timer">
+        <div className="work-log-timer-copy">
+          <h3>Time tracking</h3>
+          <p>{activeTimer ? activeTimer.summary : "Start a timer and save the time directly as a work log."}</p>
+        </div>
+        {activeTimer ? (
+          <>
+            <strong className="work-log-timer-clock" role="timer">{formatTimer(elapsed)}</strong>
+            {activeTimer.taskId && <span className="work-log-timer-task">{taskNames[activeTimer.taskId] || "Selected task"}</span>}
+            <button className="work-log-timer-stop" onClick={stopTimer} disabled={savingTimer}>
+              <Square size={16} /> {savingTimer ? "Saving..." : "Stop and save"}
+            </button>
+          </>
+        ) : (
+          <div className="work-log-timer-start">
+            <select aria-label="Task for timer" value={timerTaskId} onChange={(event) => setTimerTaskId(event.target.value)}>
+              <option value="">No task selected</option>
+              {tasks.map((task) => <option key={task.id} value={task.id}>{task.title}</option>)}
+            </select>
+            <input aria-label="Work summary for timer" maxLength={2000} value={timerSummary} onChange={(event) => setTimerSummary(event.target.value)} placeholder="What are you working on?" />
+            <button className="work-log-timer-start-button" onClick={startTimer} disabled={loading}>
+              <Play size={16} /> Start timer
+            </button>
+          </div>
+        )}
+      </section>
 
       {showForm && (
         <div className="work-log-overlay">

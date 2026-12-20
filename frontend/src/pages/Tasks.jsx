@@ -44,6 +44,7 @@ function Tasks() {
   const [formData, setFormData] = useState(emptyTask);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
 
   const fetchData = async () => {
@@ -137,6 +138,21 @@ function Tasks() {
       setError(
         err.response?.data?.detail || "Unable to update task status."
       );
+    }
+  };
+
+  const handleDelete = async (task) => {
+    if (!window.confirm(`Delete task “${task.title}”?`)) return;
+
+    try {
+      setDeletingId(task.id);
+      setError("");
+      await taskAPI.delete(task.id);
+      await fetchData();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Unable to delete the task.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -465,9 +481,10 @@ function Tasks() {
 
                   <button
                     className="task-delete-btn"
-                    disabled
-                    aria-label="Delete task unavailable"
-                    title="Delete endpoint is not available yet."
+                    onClick={() => handleDelete(task)}
+                    disabled={deletingId === task.id}
+                    aria-label={`Delete task ${task.title}`}
+                    title="Delete task"
                   >
                     <Trash2 size={17} />
                   </button>

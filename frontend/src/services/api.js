@@ -15,6 +15,7 @@ export const projectAPI = {
   create: (data) => api.post("/api/projects", data),
   getById: (id) => api.get(`/api/projects/${id}`),
   update: (id, data) => api.patch(`/api/projects/${id}`, data),
+  delete: (id) => api.delete(`/api/projects/${id}`),
 };
 
 export const taskAPI = {
@@ -22,6 +23,7 @@ export const taskAPI = {
   create: (data) => api.post("/api/tasks", data),
   getById: (id) => api.get(`/api/tasks/${id}`),
   update: (id, data) => api.patch(`/api/tasks/${id}`, data),
+  delete: (id) => api.delete(`/api/tasks/${id}`),
 };
 
 export const dashboardAPI = {

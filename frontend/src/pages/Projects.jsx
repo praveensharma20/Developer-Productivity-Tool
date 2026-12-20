@@ -40,6 +40,7 @@ function Projects() {
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
 
   const [formData, setFormData] = useState({
@@ -121,6 +122,24 @@ function Projects() {
     setEditingId(project.id);
     setError("");
     setShowForm(true);
+  };
+
+  const handleDelete = async (project) => {
+    const confirmed = window.confirm(
+      `Delete “${project.name}”? Its tasks will also be deleted. Existing work logs will remain but will no longer link to those tasks.`
+    );
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(project.id);
+      setError("");
+      await projectAPI.delete(project.id);
+      await fetchProjects();
+    } catch (err) {
+      setError(err.response?.data?.detail || "Unable to delete the project.");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const formatDate = (date) => {
@@ -370,10 +389,12 @@ function Projects() {
 
                   <button
                     className="delete-project-btn"
-                    disabled
-                    title="Delete endpoint is not available yet."
+                    onClick={() => handleDelete(project)}
+                    disabled={deletingId === project.id}
+                    aria-label={`Delete project ${project.name}`}
                   >
-                    <Trash2 size={16} /> Delete
+                    <Trash2 size={16} />{" "}
+                    {deletingId === project.id ? "Deleting..." : "Delete"}
                   </button>
                 </div>
               </div>

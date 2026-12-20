@@ -12,13 +12,16 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { taskAPI } from "../services/api";
+import { bugAPI, projectAPI, snippetAPI, taskAPI } from "../services/api";
 import "../styles/navbar.css";
 
 function Navbar({ onMenuClick, title = "Dashboard" }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [tasks, setTasks] = useState([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -34,6 +37,53 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
       });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (query.length < 2) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    setSearchLoading(true);
+    const timer = setTimeout(async () => {
+      const responses = await Promise.allSettled([
+        projectAPI.getAll(),
+        taskAPI.getAll(),
+        snippetAPI.getAll(),
+        bugAPI.getAll(),
+      ]);
+
+      if (!active) return;
+      const groups = [
+        { type: "Project", path: "/projects", response: responses[0], fields: ["name", "description"] },
+        { type: "Task", path: "/tasks", response: responses[1], fields: ["title", "description"] },
+        { type: "Snippet", path: "/snippets", response: responses[2], fields: ["title", "description", "code"] },
+        { type: "Bug report", path: "/bugs", response: responses[3], fields: ["title", "description"] },
+      ];
+      const results = groups.flatMap((group) => {
+        if (group.response.status !== "fulfilled" || !Array.isArray(group.response.value.data)) return [];
+        return group.response.value.data
+          .filter((item) => group.fields.some((field) => String(item[field] || "").toLowerCase().includes(query)))
+          .slice(0, 4)
+          .map((item) => ({
+            id: `${group.type}-${item.id}`,
+            type: group.type,
+            title: item.title || item.name || "Untitled",
+            path: group.path,
+          }));
+      });
+      setSearchResults(results);
+      setSearchLoading(false);
+    }, 250);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [searchQuery]);
 
   const notifications = useMemo(() => {
     const today = new Date();
@@ -89,8 +139,32 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
             type="search"
             placeholder="Search anything..."
             aria-label="Search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            onFocus={() => setNotificationsOpen(false)}
           />
           <span className="search-shortcut">Ctrl K</span>
+          {searchQuery.trim().length >= 2 && (
+            <div className="navbar-search-results" role="region" aria-label="Search results">
+              {searchLoading ? (
+                <p className="navbar-search-message">Searching...</p>
+              ) : searchResults.length ? (
+                searchResults.map((result) => (
+                  <Link
+                    key={result.id}
+                    to={result.path}
+                    className="navbar-search-result"
+                    onClick={() => setSearchQuery("")}
+                  >
+                    <span>{result.title}</span>
+                    <small>{result.type}</small>
+                  </Link>
+                ))
+              ) : (
+                <p className="navbar-search-message">No matching items found.</p>
+              )}
+            </div>
+          )}
         </div>
 
         <button

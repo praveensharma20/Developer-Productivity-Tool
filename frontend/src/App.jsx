@@ -23,6 +23,8 @@ import Pomodoro from "./pages/Pomodoro";
 import Bugs from "./pages/Bugs";
 import Analytics from "./pages/Analytics";
 import Reports from "./pages/Reports";
+import GitHubActivity from "./pages/GitHubActivity";
+import Settings from "./pages/Settings";
 import { useAuth } from "./context/AuthContext";
 
 // Temporary page for modules under development
@@ -76,7 +78,7 @@ function App() {
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/snippets" element={<Snippets  />} />
           <Route path="/editor" element={<CodeEditor />} />
-          <Route path="/github" element={<ComingSoon />} />
+          <Route path="/github" element={<GitHubActivity />} />
           <Route path="/time-tracking" element={<WorkLogs />} />
           <Route path="/pomodoro" element={<Pomodoro />} />
           <Route path="/bugs" element={<Bugs />} />
@@ -84,7 +86,7 @@ function App() {
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/team" element={<Team />} />
-          <Route path="/settings" element={<ComingSoon />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/profile" element={<ComingSoon />} />
         </Route>
 

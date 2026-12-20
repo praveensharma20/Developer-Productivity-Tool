@@ -3,8 +3,19 @@ import { Pause, Play, RotateCcw, SkipForward, Timer } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "../styles/pomodoro.css";
 
-const FOCUS_SECONDS = 25 * 60;
-const BREAK_SECONDS = 5 * 60;
+const DEFAULT_PREFERENCES = { focusMinutes: 25, breakMinutes: 5 };
+
+function readPreferences(storageKey) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+    return {
+      focusMinutes: Number.isInteger(saved?.focusMinutes) && saved.focusMinutes >= 1 && saved.focusMinutes <= 120 ? saved.focusMinutes : DEFAULT_PREFERENCES.focusMinutes,
+      breakMinutes: Number.isInteger(saved?.breakMinutes) && saved.breakMinutes >= 1 && saved.breakMinutes <= 60 ? saved.breakMinutes : DEFAULT_PREFERENCES.breakMinutes,
+    };
+  } catch {
+    return DEFAULT_PREFERENCES;
+  }
+}
 
 function readCompletedCount(storageKey) {
   try {
@@ -18,12 +29,16 @@ function readCompletedCount(storageKey) {
 function Pomodoro() {
   const { user } = useAuth();
   const storageKey = `developer-productivity-pomodoro-${user?.id ?? "local"}`;
+  const preferencesKey = `developer-productivity-settings-${user?.id ?? "local"}`;
+  const [preferences] = useState(() => readPreferences(preferencesKey));
+  const focusSeconds = preferences.focusMinutes * 60;
+  const breakSeconds = preferences.breakMinutes * 60;
   const [mode, setMode] = useState("focus");
-  const [remaining, setRemaining] = useState(FOCUS_SECONDS);
+  const [remaining, setRemaining] = useState(focusSeconds);
   const [running, setRunning] = useState(false);
   const [completed, setCompleted] = useState(() => readCompletedCount(storageKey));
   const [notice, setNotice] = useState("");
-  const duration = mode === "focus" ? FOCUS_SECONDS : BREAK_SECONDS;
+  const duration = mode === "focus" ? focusSeconds : breakSeconds;
 
   useEffect(() => {
     if (!running) return undefined;
@@ -45,14 +60,14 @@ function Pomodoro() {
         // The timer still works if browser storage is unavailable.
       }
       setMode("break");
-      setRemaining(BREAK_SECONDS);
-      setNotice("Focus session complete. Take a 5-minute break.");
+      setRemaining(breakSeconds);
+      setNotice(`Focus session complete. Take a ${preferences.breakMinutes}-minute break.`);
     } else {
       setMode("focus");
-      setRemaining(FOCUS_SECONDS);
+      setRemaining(focusSeconds);
       setNotice("Break complete. Ready for another focus session?");
     }
-  }, [completed, mode, remaining, running, storageKey]);
+  }, [breakSeconds, completed, focusSeconds, mode, preferences.breakMinutes, remaining, running, storageKey]);
 
   const reset = () => {
     setRunning(false);
@@ -64,12 +79,12 @@ function Pomodoro() {
     setRunning(false);
     if (mode === "focus") {
       setMode("break");
-      setRemaining(BREAK_SECONDS);
-      setNotice("Switched to a 5-minute break.");
+      setRemaining(breakSeconds);
+      setNotice(`Switched to a ${preferences.breakMinutes}-minute break.`);
     } else {
       setMode("focus");
-      setRemaining(FOCUS_SECONDS);
-      setNotice("Switched to a 25-minute focus session.");
+      setRemaining(focusSeconds);
+      setNotice(`Switched to a ${preferences.focusMinutes}-minute focus session.`);
     }
   };
 
@@ -82,7 +97,7 @@ function Pomodoro() {
       <header className="pomodoro-heading">
         <div>
           <h2>Pomodoro Timer</h2>
-          <p>Focus for 25 minutes, then take a short break.</p>
+          <p>Focus for {preferences.focusMinutes} minutes, then take a {preferences.breakMinutes}-minute break.</p>
         </div>
       </header>
 

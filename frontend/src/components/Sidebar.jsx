@@ -18,6 +18,7 @@ import {
   X,
   Users,
   ShieldCheck,
+  FileDown,
 } from "lucide-react";
 
 import "../styles/sidebar.css";
@@ -37,6 +38,7 @@ function Sidebar({ isOpen, onClose }) {
     { title: "Bug Tracker", path: "/bugs", icon: Bug },
     { title: "Daily Work Logs", path: "/work-logs", icon: FileText },
     { title: "Analytics", path: "/analytics", icon: ChartNoAxesCombined },
+    { title: "Reports", path: "/reports", icon: FileDown },
     user?.role === "admin"
       ? { title: "Admin", path: "/admin", icon: ShieldCheck }
       : { title: "Team", path: "/team", icon: Users },

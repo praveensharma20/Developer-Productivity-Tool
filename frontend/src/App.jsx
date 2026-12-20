@@ -22,6 +22,7 @@ import CodeEditor from "./pages/CodeEditor";
 import Pomodoro from "./pages/Pomodoro";
 import Bugs from "./pages/Bugs";
 import Analytics from "./pages/Analytics";
+import Reports from "./pages/Reports";
 import { useAuth } from "./context/AuthContext";
 
 // Temporary page for modules under development
@@ -81,6 +82,7 @@ function App() {
           <Route path="/bugs" element={<Bugs />} />
           <Route path="/work-logs" element={<WorkLogs />} />
           <Route path="/analytics" element={<Analytics />} />
+          <Route path="/reports" element={<Reports />} />
           <Route path="/team" element={<Team />} />
           <Route path="/settings" element={<ComingSoon />} />
           <Route path="/profile" element={<ComingSoon />} />

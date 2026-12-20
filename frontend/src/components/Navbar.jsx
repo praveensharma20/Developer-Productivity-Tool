@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Menu,
   Search,
@@ -8,16 +8,48 @@ import {
   User,
   Settings,
   LogOut,
+  CalendarDays,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { taskAPI } from "../services/api";
 import "../styles/navbar.css";
 
 function Navbar({ onMenuClick, title = "Dashboard" }) {
   const [profileOpen, setProfileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [tasks, setTasks] = useState([]);
 
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    taskAPI.getAll()
+      .then((response) => {
+        if (active) setTasks(Array.isArray(response.data) ? response.data : []);
+      })
+      .catch(() => {
+        if (active) setTasks([]);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const notifications = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const cutoff = new Date(today);
+    cutoff.setDate(cutoff.getDate() + 7);
+
+    return tasks
+      .filter((task) => task.status !== "completed" && task.due_date)
+      .map((task) => {
+        const dueDate = new Date(`${String(task.due_date).slice(0, 10)}T00:00:00`);
+        return { ...task, dueDate };
+      })
+      .filter((task) => !Number.isNaN(task.dueDate.getTime()) && task.dueDate <= cutoff)
+      .sort((a, b) => a.dueDate - b.dueDate);
+  }, [tasks]);
 
   const handleLogout = async () => {
     try {
@@ -63,12 +95,50 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
 
         <button
           className="notification-button"
+          type="button"
           aria-label="Notifications"
+          aria-expanded={notificationsOpen}
           title="Notifications"
+          onClick={() => {
+            setNotificationsOpen((open) => !open);
+            setProfileOpen(false);
+          }}
         >
           <Bell size={20} />
-          <span className="notification-dot"></span>
+          {notifications.length > 0 && <span className="notification-dot"></span>}
         </button>
+
+        {notificationsOpen && (
+          <div className="notification-dropdown" role="region" aria-label="Task reminders">
+            <div className="notification-dropdown-header">
+              <strong>Task reminders</strong>
+              <span>{notifications.length}</span>
+            </div>
+            {notifications.length ? (
+              <div className="notification-list">
+                {notifications.map((task) => {
+                  const overdue = task.dueDate < new Date(new Date().setHours(0, 0, 0, 0));
+                  return (
+                    <Link
+                      className="notification-item"
+                      key={task.id}
+                      to="/tasks"
+                      onClick={() => setNotificationsOpen(false)}
+                    >
+                      <CalendarDays size={17} />
+                      <span>
+                        <strong>{task.title}</strong>
+                        <small>{overdue ? "Overdue" : "Due"} · {task.dueDate.toLocaleDateString()}</small>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="notification-empty">No tasks due in the next 7 days.</p>
+            )}
+          </div>
+        )}
 
         <div className="navbar-profile-wrapper">
           <button

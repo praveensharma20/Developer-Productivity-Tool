@@ -1,5 +1,6 @@
 
 .navbar {
+  position: relative;
   min-height: 82px;
   padding: 0 28px;
   display: flex;
@@ -104,6 +105,83 @@
   background: #818cf8;
 }
 
+.notification-dropdown {
+  position: absolute;
+  top: 62px;
+  right: 82px;
+  z-index: 130;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 10px;
+  border: 1px solid #344258;
+  border-radius: 10px;
+  background: #1b263a;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.38);
+}
+
+.notification-dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 9px 10px;
+  color: #f8fafc;
+  font-size: 13px;
+}
+
+.notification-dropdown-header span {
+  color: #a5b4fc;
+  font-size: 12px;
+}
+
+.notification-list {
+  display: grid;
+  gap: 4px;
+}
+
+.notification-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 7px;
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.notification-item:hover {
+  background: #29364c;
+  color: white;
+}
+
+.notification-item > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #a5b4fc;
+}
+
+.notification-item strong,
+.notification-item small {
+  display: block;
+}
+
+.notification-item strong {
+  font-size: 12px;
+}
+
+.notification-item small {
+  margin-top: 5px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.notification-empty {
+  margin: 0;
+  padding: 13px 9px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
 .navbar-profile-wrapper {
   position: relative;
 }
@@ -195,6 +273,11 @@
 
   .navbar-right {
     gap: 10px;
+  }
+
+  .notification-dropdown {
+    top: 58px;
+    right: 8px;
   }
 
   .navbar-search {

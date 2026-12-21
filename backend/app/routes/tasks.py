@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -8,6 +8,7 @@ from app.models.project import Project
 from app.models.task import Task
 from app.models.user import User
 from app.schemas.task import TaskCreate, TaskPriority, TaskRead, TaskStatus, TaskUpdate
+from app.services.notifications import create_notification
 
 
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
@@ -16,6 +17,7 @@ router = APIRouter(prefix="/api/tasks", tags=["tasks"])
 @router.post("", response_model=TaskRead, status_code=status.HTTP_201_CREATED)
 def create_task(
     payload: TaskCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ):
@@ -28,6 +30,17 @@ def create_task(
     db.add(task)
     db.commit()
     db.refresh(task)
+    if task.assignee_id is not None:
+        project = db.get(Project, task.project_id)
+        create_notification(
+            db,
+            user_id=task.assignee_id,
+            kind="assignment",
+            title="You were assigned a task",
+            message=f"{task.title} was assigned to you in {project.name}.",
+            link="/tasks",
+            background_tasks=background_tasks,
+        )
     return task
 
 
@@ -68,6 +81,7 @@ def get_task(
 def update_task(
     task_id: int,
     payload: TaskUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ):
@@ -75,6 +89,7 @@ def update_task(
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
 
+    previous_assignee_id = task.assignee_id
     changes = payload.model_dump(exclude_unset=True)
     if changes.get("assignee_id") is not None and db.get(User, changes["assignee_id"]) is None:
         raise HTTPException(status_code=404, detail="Assignee not found")
@@ -83,6 +98,17 @@ def update_task(
 
     db.commit()
     db.refresh(task)
+    if task.assignee_id is not None and task.assignee_id != previous_assignee_id:
+        project = db.get(Project, task.project_id)
+        create_notification(
+            db,
+            user_id=task.assignee_id,
+            kind="assignment",
+            title="You were assigned a task",
+            message=f"{task.title} was assigned to you in {project.name}.",
+            link="/tasks",
+            background_tasks=background_tasks,
+        )
     return task
 
 

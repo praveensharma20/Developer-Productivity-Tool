@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -9,6 +9,7 @@ from app.models.task import Task
 from app.models.team import Team
 from app.models.user import User
 from app.schemas.admin import ProjectOwnerUpdate, TaskAssigneeUpdate, TeamMemberRead, TeamOverview
+from app.services.notifications import create_notification
 
 
 router = APIRouter(prefix="/api/team", tags=["team leader"])
@@ -81,6 +82,7 @@ def assign_project_owner(
 def assign_task(
     task_id: int,
     payload: TaskAssigneeUpdate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     leader: User = Depends(require_team_leader),
 ):
@@ -94,6 +96,17 @@ def assign_task(
         assignee is None or assignee.role != "developer" or assignee.team_id != team.id
     ):
         raise HTTPException(status_code=422, detail="Select a Developer from your team")
+    previous_assignee_id = task.assignee_id
     task.assignee_id = payload.assignee_id
     db.commit()
+    if task.assignee_id is not None and task.assignee_id != previous_assignee_id:
+        create_notification(
+            db,
+            user_id=task.assignee_id,
+            kind="assignment",
+            title="You were assigned a task",
+            message=f"{task.title} was assigned to you in {project.name}.",
+            link="/tasks",
+            background_tasks=background_tasks,
+        )
     return {"task_id": task.id, "assignee_id": task.assignee_id}

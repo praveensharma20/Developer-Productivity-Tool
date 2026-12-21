@@ -14,8 +14,10 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 587
     SMTP_USERNAME: str | None = None
     SMTP_PASSWORD: str | None = None
+    EMAIL_NOTIFICATIONS_ENABLED: bool = False
     EMAIL_FROM: str | None = None
     FRONTEND_PASSWORD_RESET_URL: str | None = None
+    FRONTEND_APP_URL: str = "http://localhost:5173"
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     model_config = SettingsConfigDict(

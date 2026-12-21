@@ -85,3 +85,9 @@ export const teamAPI = {
   assignProjectOwner: (projectId, owner_id) => api.patch("/api/team/projects/" + projectId + "/owner", { owner_id }),
   assignTask: (taskId, assignee_id) => api.patch("/api/team/tasks/" + taskId + "/assignee", { assignee_id }),
 };
+
+export const notificationAPI = {
+  getAll: () => api.get("/api/notifications"),
+  markRead: (id) => api.patch(`/api/notifications/${id}/read`),
+  markAllRead: () => api.patch("/api/notifications/read-all"),
+};

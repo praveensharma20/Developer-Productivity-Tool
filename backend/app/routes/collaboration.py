@@ -1,6 +1,6 @@
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile, status
 from fastapi.responses import Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from app.models.collaboration import ProjectAttachment, ProjectComment
 from app.models.project import Project
 from app.models.user import User
 from app.schemas.collaboration import ProjectAttachmentRead, ProjectCommentCreate, ProjectCommentRead
+from app.services.notifications import create_notification
 
 
 router = APIRouter(prefix="/api/projects/{project_id}/collaboration", tags=["project collaboration"])
@@ -37,13 +38,31 @@ def list_comments(project_id: int, db: Session = Depends(get_db), _user: User = 
 
 
 @router.post("/comments", response_model=ProjectCommentRead, status_code=status.HTTP_201_CREATED)
-def add_comment(project_id: int, payload: ProjectCommentCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    require_project(project_id, db)
+def add_comment(
+    project_id: int,
+    payload: ProjectCommentCreate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    project = require_project(project_id, db)
     comment = ProjectComment(project_id=project_id, author_id=user.id, body=payload.body.strip())
     if not comment.body:
         raise HTTPException(status_code=422, detail="Comment cannot be empty")
     db.add(comment)
     db.commit()
+    db.refresh(comment)
+    recipients = db.scalars(select(User).where(User.is_active.is_(True), User.id != user.id)).all()
+    for recipient in recipients:
+        create_notification(
+            db,
+            user_id=recipient.id,
+            kind="project_update",
+            title=f"Project update: {project.name}",
+            message=f"{user.full_name} commented: {comment.body[:500]}",
+            link="/projects",
+            background_tasks=background_tasks,
+        )
     db.refresh(comment)
     return ProjectCommentRead.model_validate({**comment.__dict__, "author_name": user.full_name})
 
@@ -72,7 +91,13 @@ def list_attachments(project_id: int, db: Session = Depends(get_db), _user: User
 
 
 @router.post("/attachments", response_model=ProjectAttachmentRead, status_code=status.HTTP_201_CREATED)
-async def upload_attachment(project_id: int, file: UploadFile, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+async def upload_attachment(
+    project_id: int,
+    file: UploadFile,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
     require_project(project_id, db)
     filename = (file.filename or "").replace("\\", "/").split("/")[-1].strip()
     if not filename or len(filename) > 255:
@@ -92,6 +117,18 @@ async def upload_attachment(project_id: int, file: UploadFile, db: Session = Dep
     )
     db.add(attachment)
     db.commit()
+    db.refresh(attachment)
+    recipients = db.scalars(select(User).where(User.is_active.is_(True), User.id != user.id)).all()
+    for recipient in recipients:
+        create_notification(
+            db,
+            user_id=recipient.id,
+            kind="project_update",
+            title=f"File shared: {project.name}",
+            message=f"{user.full_name} shared {filename} in {project.name}.",
+            link="/projects",
+            background_tasks=background_tasks,
+        )
     db.refresh(attachment)
     return ProjectAttachmentRead.model_validate({**attachment.__dict__, "uploader_name": user.full_name})
 

@@ -1,0 +1,138 @@
+:root[data-theme="light"] {
+  color-scheme: light;
+  --theme-bg: #f1f5f9;
+  --theme-sidebar: #ffffff;
+  --theme-surface: #ffffff;
+  --theme-raised: #f8fafc;
+  --theme-border: #cbd5e1;
+  --theme-text: #172033;
+  --theme-muted: #475569;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] body,
+:root[data-theme="light"] .dashboard-layout,
+:root[data-theme="light"] .dashboard-main,
+:root[data-theme="light"] .dashboard-content {
+  background: var(--theme-bg) !important;
+  color: var(--theme-text) !important;
+}
+
+:root[data-theme="light"] .sidebar,
+:root[data-theme="light"] .navbar {
+  background: var(--theme-sidebar) !important;
+  color: var(--theme-text) !important;
+  border-color: var(--theme-border) !important;
+}
+
+:root[data-theme="light"] .dashboard-content [class*="panel"],
+:root[data-theme="light"] .dashboard-content [class*="card"],
+:root[data-theme="light"] .dashboard-content [class*="stat"],
+:root[data-theme="light"] .dashboard-content [class*="total"],
+:root[data-theme="light"] .dashboard-content [class*="timer"],
+:root[data-theme="light"] .navbar-search-results,
+:root[data-theme="light"] .notification-dropdown,
+:root[data-theme="light"] .profile-dropdown {
+  background-color: var(--theme-surface) !important;
+  border-color: var(--theme-border) !important;
+  color: var(--theme-text) !important;
+}
+
+:root[data-theme="light"] .dashboard-content [class$="-page"],
+:root[data-theme="light"] .dashboard-content h1,
+:root[data-theme="light"] .dashboard-content h2,
+:root[data-theme="light"] .dashboard-content h3,
+:root[data-theme="light"] .dashboard-content h4,
+:root[data-theme="light"] .dashboard-content p,
+:root[data-theme="light"] .dashboard-content label,
+:root[data-theme="light"] .dashboard-content th,
+:root[data-theme="light"] .dashboard-content td,
+:root[data-theme="light"] .navbar-title h2,
+:root[data-theme="light"] .navbar-profile,
+:root[data-theme="light"] .sidebar-brand h2,
+:root[data-theme="light"] .sidebar-user-info strong {
+  color: var(--theme-text) !important;
+}
+
+:root[data-theme="light"] .dashboard-content [class$="-page"] p,
+:root[data-theme="light"] .dashboard-content [class*="muted"],
+:root[data-theme="light"] .dashboard-content small,
+:root[data-theme="light"] .dashboard-content label,
+:root[data-theme="light"] .dashboard-content th,
+:root[data-theme="light"] .dashboard-content td,
+:root[data-theme="light"] .navbar-title span,
+:root[data-theme="light"] .navbar-search,
+:root[data-theme="light"] .sidebar-link,
+:root[data-theme="light"] .sidebar-brand span,
+:root[data-theme="light"] .sidebar-user-info span {
+  color: var(--theme-muted) !important;
+}
+
+:root[data-theme="light"] .dashboard-content input,
+:root[data-theme="light"] .dashboard-content select,
+:root[data-theme="light"] .dashboard-content textarea,
+:root[data-theme="light"] .navbar-search,
+:root[data-theme="light"] .notification-button {
+  background-color: var(--theme-raised) !important;
+  border-color: var(--theme-border) !important;
+  color: var(--theme-text) !important;
+}
+
+:root[data-theme="light"] .dashboard-content input::placeholder,
+:root[data-theme="light"] .dashboard-content textarea::placeholder,
+:root[data-theme="light"] .navbar-search input::placeholder {
+  color: #64748b !important;
+}
+
+:root[data-theme="light"] .sidebar-link:hover,
+:root[data-theme="light"] .navbar-search-result:hover,
+:root[data-theme="light"] .notification-item:hover,
+:root[data-theme="light"] .profile-dropdown a:hover {
+  background-color: #e2e8f0 !important;
+  color: #172033 !important;
+}
+
+:root[data-theme="light"] .navbar-search input {
+  color: var(--theme-text) !important;
+}
+
+:root[data-theme="light"] .theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--theme-border);
+  border-radius: 8px;
+  background: var(--theme-raised);
+  color: var(--theme-text);
+}
+
+.theme-options {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #35445b;
+  border-radius: 8px;
+  background: #0f172a;
+  color: #e2e8f0;
+}
+
+.theme-option.selected {
+  border-color: #818cf8;
+  outline: 2px solid #818cf8;
+  outline-offset: 1px;
+}
+
+.settings-appearance {
+  margin-bottom: 16px;
+}

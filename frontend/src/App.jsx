@@ -68,6 +68,8 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<PasswordRecovery />} />
         <Route path="/password-reset" element={<PasswordRecovery />} />
+        {/* Keep the URL used by existing password-reset emails working. */}
+        <Route path="/reset-password" element={<PasswordRecovery />} />
 
         {/* Dashboard layout and application routes */}
         <Route element={<DashboardLayout />}>

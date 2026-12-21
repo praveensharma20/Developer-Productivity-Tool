@@ -8,6 +8,9 @@ import {
   Pencil,
   Trash2,
   X,
+  MessageSquare,
+  Paperclip,
+  Download,
 } from "lucide-react";
 import { projectAPI } from "../services/api";
 import "../styles/projects.css";
@@ -42,6 +45,12 @@ function Projects() {
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [error, setError] = useState("");
+  const [collaborationProject, setCollaborationProject] = useState(null);
+  const [comments, setComments] = useState([]);
+  const [attachments, setAttachments] = useState([]);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [collaborationError, setCollaborationError] = useState("");
+  const [collaborationBusy, setCollaborationBusy] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -68,6 +77,87 @@ function Projects() {
   useEffect(() => {
     fetchProjects();
   }, []);
+
+  const openCollaboration = async (project) => {
+    setCollaborationProject(project);
+    setComments([]);
+    setAttachments([]);
+    setCollaborationError("");
+    try {
+      const [commentResponse, attachmentResponse] = await Promise.all([
+        projectAPI.comments(project.id),
+        projectAPI.attachments(project.id),
+      ]);
+      setComments(commentResponse.data);
+      setAttachments(attachmentResponse.data);
+    } catch (err) {
+      setCollaborationError(err.response?.data?.detail || "Could not load project collaboration.");
+    }
+  };
+
+  const addComment = async (event) => {
+    event.preventDefault();
+    if (!collaborationProject || !commentDraft.trim()) return;
+    setCollaborationBusy(true);
+    setCollaborationError("");
+    try {
+      const response = await projectAPI.addComment(collaborationProject.id, commentDraft.trim());
+      setComments((current) => [...current, response.data]);
+      setCommentDraft("");
+    } catch (err) {
+      setCollaborationError(err.response?.data?.detail || "Could not post the comment.");
+    } finally {
+      setCollaborationBusy(false);
+    }
+  };
+
+  const uploadFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !collaborationProject) return;
+    setCollaborationBusy(true);
+    setCollaborationError("");
+    try {
+      const response = await projectAPI.uploadAttachment(collaborationProject.id, file);
+      setAttachments((current) => [response.data, ...current]);
+    } catch (err) {
+      setCollaborationError(err.response?.data?.detail || "Could not upload the file.");
+    } finally {
+      setCollaborationBusy(false);
+    }
+  };
+
+  const downloadFile = async (attachment) => {
+    try {
+      const response = await projectAPI.downloadAttachment(collaborationProject.id, attachment.id);
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = attachment.filename;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      setCollaborationError("Could not download the file.");
+    }
+  };
+
+  const removeComment = async (comment) => {
+    try {
+      await projectAPI.deleteComment(collaborationProject.id, comment.id);
+      setComments((current) => current.filter((item) => item.id !== comment.id));
+    } catch (err) {
+      setCollaborationError(err.response?.data?.detail || "Could not remove the comment.");
+    }
+  };
+
+  const removeFile = async (attachment) => {
+    try {
+      await projectAPI.deleteAttachment(collaborationProject.id, attachment.id);
+      setAttachments((current) => current.filter((item) => item.id !== attachment.id));
+    } catch (err) {
+      setCollaborationError(err.response?.data?.detail || "Could not remove the file.");
+    }
+  };
 
   const resetForm = () => {
     setFormData({
@@ -383,6 +473,7 @@ function Projects() {
                 </div>
 
                 <div className="project-card-actions">
+                  <button onClick={() => openCollaboration(project)}><MessageSquare size={16} /> Collaborate</button>
                   <button onClick={() => handleEdit(project)}>
                     <Pencil size={16} /> Edit
                   </button>
@@ -408,6 +499,24 @@ function Projects() {
           </div>
         )}
       </div>
+
+      {collaborationProject && (
+        <div className="project-form-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setCollaborationProject(null); }}>
+          <section className="project-form collaboration-dialog" role="dialog" aria-modal="true" aria-labelledby="collaboration-title">
+            <div className="project-form-header"><h3 id="collaboration-title">{collaborationProject.name} · Collaboration</h3><button type="button" aria-label="Close collaboration" onClick={() => setCollaborationProject(null)}><X size={21} /></button></div>
+            {collaborationError && <p className="project-error" role="alert">{collaborationError}</p>}
+            <h4>Project discussion</h4>
+            <form className="collaboration-comment-form" onSubmit={addComment}>
+              <textarea value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} maxLength={5000} placeholder="Share an update or ask a question..." required />
+              <button className="save-project-btn" disabled={collaborationBusy || !commentDraft.trim()}>{collaborationBusy ? "Saving..." : "Post comment"}</button>
+            </form>
+            <div className="collaboration-comments">{comments.length ? comments.map((comment) => <article key={comment.id}><strong>{comment.author_name}</strong><time>{new Date(comment.created_at).toLocaleString()}</time><p>{comment.body}</p><button type="button" className="collaboration-delete" aria-label={`Delete comment by ${comment.author_name}`} onClick={() => removeComment(comment)}><Trash2 size={14} /></button></article>) : <p>No discussion yet.</p>}</div>
+            <div className="collaboration-files-heading"><h4><Paperclip size={17} /> Shared files</h4><label className="save-project-btn">Add file<input type="file" onChange={uploadFile} disabled={collaborationBusy} /></label></div>
+            <p className="collaboration-help">Files up to 10 MB can be shared with signed-in project users.</p>
+            <div className="collaboration-files">{attachments.length ? attachments.map((attachment) => <div key={attachment.id}><span>{attachment.filename}<small>{attachment.uploader_name} · {attachment.size_bytes < 1024 ? `${attachment.size_bytes} B` : `${(attachment.size_bytes / 1024).toFixed(1)} KB`}</small></span><button type="button" aria-label={`Download ${attachment.filename}`} onClick={() => downloadFile(attachment)}><Download size={16} /></button><button type="button" className="collaboration-delete" aria-label={`Delete ${attachment.filename}`} onClick={() => removeFile(attachment)}><Trash2 size={14} /></button></div>) : <p>No files shared yet.</p>}</div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

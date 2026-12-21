@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Activity, GitCommitHorizontal, GitPullRequest, RefreshCw, ExternalLink } from "lucide-react";
+import { Activity, GitCommitHorizontal, GitPullRequest, RefreshCw, ExternalLink, Users } from "lucide-react";
 import "../styles/github-activity.css";
 
 const DEFAULT_REPOSITORY = "praveensharma20/Developer-Productivity-Tool";
@@ -22,6 +22,7 @@ function GitHubActivity() {
   const [repository, setRepository] = useState("");
   const [commits, setCommits] = useState([]);
   const [pullRequests, setPullRequests] = useState([]);
+  const [contributors, setContributors] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,30 +39,33 @@ function GitHubActivity() {
     try {
       const baseUrl = `https://api.github.com/repos/${parsedRepository}`;
       const headers = { Accept: "application/vnd.github+json" };
-      const [repoResponse, commitsResponse, pullsResponse] = await Promise.all([
+      const [repoResponse, commitsResponse, pullsResponse, contributorsResponse] = await Promise.all([
         fetch(baseUrl, { headers }),
         fetch(`${baseUrl}/commits?per_page=10`, { headers }),
         fetch(`${baseUrl}/pulls?state=all&sort=updated&direction=desc&per_page=10`, { headers }),
+        fetch(`${baseUrl}/contributors?per_page=10`, { headers }),
       ]);
 
-      if ([repoResponse, commitsResponse, pullsResponse].some((response) => !response.ok)) {
-        const failedResponse = [repoResponse, commitsResponse, pullsResponse].find((response) => !response.ok);
+      if ([repoResponse, commitsResponse, pullsResponse, contributorsResponse].some((response) => !response.ok)) {
+        const failedResponse = [repoResponse, commitsResponse, pullsResponse, contributorsResponse].find((response) => !response.ok);
         if (failedResponse.status === 404) throw new Error("Repository not found, or it is private.");
         if (failedResponse.status === 403) throw new Error("GitHub API rate limit reached. Try again later.");
         throw new Error(`GitHub returned an error (${failedResponse.status}).`);
       }
 
-      const [repoData, commitsData, pullsData] = await Promise.all([
-        repoResponse.json(), commitsResponse.json(), pullsResponse.json(),
+      const [repoData, commitsData, pullsData, contributorsData] = await Promise.all([
+        repoResponse.json(), commitsResponse.json(), pullsResponse.json(), contributorsResponse.json(),
       ]);
       setRepository(repoData);
       setCommits(commitsData);
       setPullRequests(pullsData);
+      setContributors(contributorsData);
     } catch (fetchError) {
       setError(fetchError.message || "Could not load GitHub activity. Check your internet connection.");
       setRepository(null);
       setCommits([]);
       setPullRequests([]);
+      setContributors([]);
     } finally {
       setLoading(false);
     }
@@ -70,7 +74,7 @@ function GitHubActivity() {
   return (
     <div className="github-activity-page">
       <header className="github-activity-heading">
-        <div><h1>GitHub Activity</h1><p>View recent commits and pull requests from a public repository.</p></div>
+        <div><h1>GitHub Activity</h1><p>View recent commits, pull requests, and contributor activity from a public repository.</p></div>
         {repository && <button className="github-refresh" onClick={loadActivity} disabled={loading}><RefreshCw size={16} /> Refresh</button>}
       </header>
 
@@ -114,6 +118,17 @@ function GitHubActivity() {
                   <em className={`github-pr-state ${pull.state === "open" ? "is-open" : "is-closed"}`}>{pull.state}{pull.merged_at ? " · merged" : ""}</em>
                 </a>
               )) : <p className="github-activity-empty">No pull requests found.</p>}
+            </section>
+
+            <section className="github-activity-panel github-contributors-panel">
+              <h2><Users size={19} /> Top contributors</h2>
+              {contributors.length ? contributors.map((contributor) => (
+                <a className="github-contributor" href={contributor.html_url} target="_blank" rel="noreferrer" key={contributor.id}>
+                  <img src={contributor.avatar_url} alt="" loading="lazy" />
+                  <strong>{contributor.login || "Anonymous contributor"}</strong>
+                  <span>{contributor.contributions} contributions</span>
+                </a>
+              )) : <p className="github-activity-empty">No contributor activity found.</p>}
             </section>
           </div>
         </>

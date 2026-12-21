@@ -9,6 +9,8 @@ import {
   Settings,
   LogOut,
   CalendarDays,
+  MessageCircle,
+  CheckCheck,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -19,6 +21,8 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [tasks, setTasks] = useState([]);
+  const [projectUpdates, setProjectUpdates] = useState([]);
+  const [readNotificationIds, setReadNotificationIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
@@ -28,15 +32,29 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
 
   useEffect(() => {
     let active = true;
-    taskAPI.getAll()
-      .then((response) => {
-        if (active) setTasks(Array.isArray(response.data) ? response.data : []);
-      })
-      .catch(() => {
-        if (active) setTasks([]);
-      });
-    return () => { active = false; };
-  }, []);
+    const load = async () => {
+      const [taskResult, projectResult] = await Promise.allSettled([taskAPI.getAll(), projectAPI.getAll()]);
+      if (!active) return;
+      const nextTasks = taskResult.status === "fulfilled" && Array.isArray(taskResult.value.data) ? taskResult.value.data : [];
+      const projects = projectResult.status === "fulfilled" && Array.isArray(projectResult.value.data) ? projectResult.value.data : [];
+      setTasks(nextTasks);
+      const updates = await Promise.allSettled(projects.map((project) => projectAPI.comments(project.id)));
+      if (!active) return;
+      setProjectUpdates(updates.flatMap((result, index) => result.status === "fulfilled"
+        ? result.value.data.filter((comment) => comment.author_id !== user?.id).map((comment) => ({ ...comment, project_name: projects[index].name }))
+        : []));
+    };
+    load();
+    const interval = window.setInterval(load, 60000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [user?.id]);
+
+  useEffect(() => {
+    try {
+      const all = JSON.parse(localStorage.getItem("dpt-read-notifications") || "{}");
+      setReadNotificationIds(Array.isArray(all) ? [] : (all[user?.id] || []));
+    } catch { setReadNotificationIds([]); }
+  }, [user?.id]);
 
   useEffect(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -91,15 +109,38 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
     const cutoff = new Date(today);
     cutoff.setDate(cutoff.getDate() + 7);
 
-    return tasks
-      .filter((task) => task.status !== "completed" && task.due_date)
-      .map((task) => {
-        const dueDate = new Date(`${String(task.due_date).slice(0, 10)}T00:00:00`);
-        return { ...task, dueDate };
-      })
-      .filter((task) => !Number.isNaN(task.dueDate.getTime()) && task.dueDate <= cutoff)
-      .sort((a, b) => a.dueDate - b.dueDate);
-  }, [tasks]);
+    const assignedTasks = tasks.filter((task) => task.status !== "completed" && task.assignee_id === user?.id);
+    const assignmentItems = assignedTasks.map((task) => ({ id: `task-assigned-${task.id}`, title: task.title, detail: `Assigned task - ${task.priority} priority`, path: "/tasks", date: task.created_at ? new Date(task.created_at) : null, icon: "task" }));
+    const deadlineItems = tasks.filter((task) => task.status !== "completed" && task.due_date).flatMap((task) => {
+      const dueDate = new Date(`${String(task.due_date).slice(0, 10)}T00:00:00`);
+      if (Number.isNaN(dueDate.getTime()) || dueDate > cutoff) return [];
+      return [{ id: `task-due-${task.id}`, title: task.title, detail: `${dueDate < today ? "Overdue" : "Due"} - ${dueDate.toLocaleDateString()}`, path: "/tasks", date: dueDate, icon: "deadline" }];
+    });
+    const updateItems = projectUpdates.map((comment) => ({ id: `project-comment-${comment.id}`, title: comment.project_name, detail: `${comment.author_name}: ${comment.body}`, path: "/projects", date: new Date(comment.created_at), icon: "update" }));
+    return [...assignmentItems, ...deadlineItems, ...updateItems].sort((a, b) => (b.date?.getTime() || 0) - (a.date?.getTime() || 0));
+  }, [tasks, projectUpdates, user?.id]);
+
+  const unreadCount = notifications.filter((item) => !readNotificationIds.includes(item.id)).length;
+  const markNotificationRead = (id) => {
+    const next = [...new Set([...readNotificationIds, id])];
+    setReadNotificationIds(next);
+    try {
+      const all = JSON.parse(localStorage.getItem("dpt-read-notifications") || "{}");
+      const byUser = Array.isArray(all) ? {} : all;
+      byUser[user?.id] = next;
+      localStorage.setItem("dpt-read-notifications", JSON.stringify(byUser));
+    } catch { /* Keep the notification list usable if browser storage is unavailable. */ }
+  };
+  const markAllRead = () => {
+    const next = [...new Set([...readNotificationIds, ...notifications.map((item) => item.id)])];
+    setReadNotificationIds(next);
+    try {
+      const all = JSON.parse(localStorage.getItem("dpt-read-notifications") || "{}");
+      const byUser = Array.isArray(all) ? {} : all;
+      byUser[user?.id] = next;
+      localStorage.setItem("dpt-read-notifications", JSON.stringify(byUser));
+    } catch { /* Keep the notification list usable if browser storage is unavailable. */ }
+  };
 
   const handleLogout = async () => {
     try {
@@ -179,37 +220,38 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
           }}
         >
           <Bell size={20} />
-          {notifications.length > 0 && <span className="notification-dot"></span>}
+          {unreadCount > 0 && <span className="notification-dot"></span>}
         </button>
 
         {notificationsOpen && (
-          <div className="notification-dropdown" role="region" aria-label="Task reminders">
+          <div className="notification-dropdown" role="region" aria-label="Notifications">
             <div className="notification-dropdown-header">
-              <strong>Task reminders</strong>
-              <span>{notifications.length}</span>
+              <strong>Notifications</strong>
+              <span>{unreadCount} unread</span>
             </div>
             {notifications.length ? (
               <div className="notification-list">
-                {notifications.map((task) => {
-                  const overdue = task.dueDate < new Date(new Date().setHours(0, 0, 0, 0));
+                {unreadCount > 0 && <button type="button" className="notification-mark-all" onClick={markAllRead}><CheckCheck size={15} /> Mark all as read</button>}
+                {notifications.map((item) => {
+                  const Icon = item.icon === "update" ? MessageCircle : CalendarDays;
                   return (
                     <Link
                       className="notification-item"
-                      key={task.id}
-                      to="/tasks"
-                      onClick={() => setNotificationsOpen(false)}
+                      key={item.id}
+                      to={item.path}
+                      onClick={() => { markNotificationRead(item.id); setNotificationsOpen(false); }}
                     >
-                      <CalendarDays size={17} />
+                      <Icon size={17} />
                       <span>
-                        <strong>{task.title}</strong>
-                        <small>{overdue ? "Overdue" : "Due"} · {task.dueDate.toLocaleDateString()}</small>
+                        <strong>{item.title}</strong>
+                        <small>{item.detail}</small>
                       </span>
                     </Link>
                   );
                 })}
               </div>
             ) : (
-              <p className="notification-empty">No tasks due in the next 7 days.</p>
+              <p className="notification-empty">No new assignments, deadlines, or project updates.</p>
             )}
           </div>
         )}

@@ -16,6 +16,20 @@ export const projectAPI = {
   getById: (id) => api.get(`/api/projects/${id}`),
   update: (id, data) => api.patch(`/api/projects/${id}`, data),
   delete: (id) => api.delete(`/api/projects/${id}`),
+  comments: (id) => api.get(`/api/projects/${id}/collaboration/comments`),
+  addComment: (id, body) => api.post(`/api/projects/${id}/collaboration/comments`, { body }),
+  deleteComment: (id, commentId) => api.delete(`/api/projects/${id}/collaboration/comments/${commentId}`),
+  attachments: (id) => api.get(`/api/projects/${id}/collaboration/attachments`),
+  uploadAttachment: (id, file) => {
+    const data = new FormData();
+    data.append("file", file);
+    // Let the browser set the multipart boundary for FormData uploads.
+    return api.post(`/api/projects/${id}/collaboration/attachments`, data, {
+      headers: { "Content-Type": undefined },
+    });
+  },
+  downloadAttachment: (id, attachmentId) => api.get(`/api/projects/${id}/collaboration/attachments/${attachmentId}`, { responseType: "blob" }),
+  deleteAttachment: (id, attachmentId) => api.delete(`/api/projects/${id}/collaboration/attachments/${attachmentId}`),
 };
 
 export const taskAPI = {

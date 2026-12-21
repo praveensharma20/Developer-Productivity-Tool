@@ -5,6 +5,7 @@ from app.routes import (
     admin_router,
     auth_router,
     bugs_router,
+    collaboration_router,
     dashboard_router,
     productivity_prediction_router,
     projects_router,
@@ -13,6 +14,7 @@ from app.routes import (
     team_router,
     work_logs_router,
 )
+from app.database.database import settings
 
 
 app = FastAPI(
@@ -23,7 +25,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -31,6 +33,7 @@ app.add_middleware(
 
 app.include_router(projects_router)
 app.include_router(bugs_router)
+app.include_router(collaboration_router)
 app.include_router(snippets_router)
 app.include_router(tasks_router)
 app.include_router(team_router)

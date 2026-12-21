@@ -190,6 +190,24 @@
   gap: 4px;
 }
 
+.notification-mark-all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  justify-self: end;
+  margin: 0 5px 3px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a5b4fc;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.notification-mark-all:hover { background: #29364c; }
+
 .notification-item {
   display: flex;
   align-items: flex-start;
@@ -204,6 +222,9 @@
   background: #29364c;
   color: white;
 }
+
+.notification-item[data-unread="true"] { background: rgba(99, 102, 241, .10); }
+.notification-item[data-unread="false"] { opacity: .72; }
 
 .notification-item > svg {
   flex: 0 0 auto;

@@ -1,10 +1,11 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.authentication.dependencies import get_current_user
 from app.database.database import get_db
 from app.models.project import Project
+from app.models.notification import Notification
 from app.models.task import Task
 from app.models.user import User
 from app.schemas.task import TaskCreate, TaskPriority, TaskRead, TaskStatus, TaskUpdate
@@ -90,11 +91,20 @@ def update_task(
         raise HTTPException(status_code=404, detail="Task not found")
 
     previous_assignee_id = task.assignee_id
+    previous_due_date = task.due_date
     changes = payload.model_dump(exclude_unset=True)
     if changes.get("assignee_id") is not None and db.get(User, changes["assignee_id"]) is None:
         raise HTTPException(status_code=404, detail="Assignee not found")
     for field, value in changes.items():
         setattr(task, field, value)
+
+    if "due_date" in changes and task.due_date != previous_due_date:
+        db.execute(
+            delete(Notification).where(
+                Notification.kind == "deadline",
+                Notification.event_key.like(f"deadline:{task.id}:%"),
+            )
+        )
 
     db.commit()
     db.refresh(task)

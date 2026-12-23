@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends
 
 from app.authentication.dependencies import get_current_user
 from app.models.user import User
@@ -24,12 +24,5 @@ def predict_score(
     payload: ProductivityScoreRequest,
     _current_user: User = Depends(get_current_user),
 ):
-    try:
-        score = predict_productivity_score(payload)
-    except FileNotFoundError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=str(exc),
-        ) from exc
-
-    return ProductivityScoreResponse(predicted_productivity_score=score)
+    score, note = predict_productivity_score(payload)
+    return ProductivityScoreResponse(predicted_productivity_score=score, note=note)

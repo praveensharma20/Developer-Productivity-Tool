@@ -230,7 +230,7 @@ function Dashboard() {
 
       <section className="dashboard-panel prediction-panel">
         <div className="panel-header">
-          <div><h2>Productivity Score Demo</h2><p>Estimate a score from work-pattern details</p></div>
+          <div><h2>Productivity Score Demo</h2><p>Try an illustrative score from work-pattern details</p></div>
         </div>
         <form className="prediction-form" onSubmit={requestPrediction}>
           {[

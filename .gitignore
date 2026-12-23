@@ -14,9 +14,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 
-# ML data and generated model artifacts (do not commit downloaded data)
+# Keep downloaded training data private; include the trained artifact for deployment.
 ml-service/datasets/*.csv
-ml-service/trained_models/*.joblib
 
 # Jupyter
 .ipynb_checkpoints/

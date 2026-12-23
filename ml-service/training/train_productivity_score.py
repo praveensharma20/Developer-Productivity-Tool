@@ -135,6 +135,7 @@ def train(data_path: Path, model_path: Path, metrics_path: Path) -> dict:
             "metrics": metrics,
         },
         model_path,
+        compress=3,
     )
     metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     return metrics

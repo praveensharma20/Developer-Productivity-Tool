@@ -42,7 +42,16 @@ def predict_productivity_score(
     row = pd.DataFrame([payload.model_dump()])
     predicted = float(bundle["pipeline"].predict(row)[0])
     predicted = min(max(predicted, bundle["score_min"]), bundle["score_max"])
+    metrics = bundle.get("metrics", {})
+    mae = metrics.get("mae")
+    r2 = metrics.get("r2")
+    evaluation = (
+        f" Held-out evaluation: MAE {mae:.2f} points; R² {r2:.2f}."
+        if isinstance(mae, (int, float)) and isinstance(r2, (int, float))
+        else ""
+    )
     return (
         round(predicted, 2),
-        "Demo estimate from a trained model; it is not a measure of developer performance.",
+        "Experimental demo estimate from a trained model; it is not a measure of developer performance."
+        + evaluation,
     )

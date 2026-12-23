@@ -64,7 +64,7 @@ function Sidebar({ isOpen, onClose }) {
         <div className="sidebar-header">
           <div className="sidebar-brand">
             <div className="sidebar-logo">
-              <Code2 size={24} />
+              <img src="/app-logo.jpeg" alt="Developer Productivity Tool" />
             </div>
 
             <div>

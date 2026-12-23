@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Code2, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
 
@@ -74,7 +74,7 @@ function Register() {
       <div className="auth-card register-card">
         <div className="auth-brand">
           <div className="brand-icon">
-            <Code2 size={28} />
+            <img src="/app-logo.jpeg" alt="Developer Productivity Tool" />
           </div>
           <h1>DevProductivity</h1>
           <p>Your development workspace starts here.</p>

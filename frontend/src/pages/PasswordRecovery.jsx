@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Code2, Lock, Mail } from "lucide-react";
+import { Lock, Mail } from "lucide-react";
 import { authAPI } from "../services/api";
 import "../styles/auth.css";
 
@@ -37,7 +37,7 @@ function PasswordRecovery() {
     <div className="auth-page">
       <div className="auth-card">
         <div className="auth-brand">
-          <div className="brand-icon"><Code2 size={28} /></div>
+          <div className="brand-icon"><img src="/app-logo.jpeg" alt="Developer Productivity Tool" /></div>
           <h1>DevProductivity</h1>
           <p>Recover access to your account.</p>
         </div>

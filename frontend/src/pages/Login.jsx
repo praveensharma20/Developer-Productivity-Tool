@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Code2, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
 
@@ -45,7 +45,7 @@ function Login() {
       <div className="auth-card">
         <div className="auth-brand">
           <div className="brand-icon">
-            <Code2 size={28} />
+            <img src="/app-logo.jpeg" alt="Developer Productivity Tool" />
           </div>
           <h1>DevProductivity</h1>
           <p>Manage your development workflow smarter.</p>

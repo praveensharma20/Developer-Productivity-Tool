@@ -6,6 +6,7 @@ export const authAPI = {
   login: (data) => api.post("/api/auth/login", data),
   logout: () => api.post("/api/auth/logout"),
   getMe: () => api.get("/api/auth/me"),
+  updateProfile: (data) => api.patch("/api/auth/me", data),
   requestPasswordReset: (email) => api.post("/api/auth/password-reset/request", { email }),
   confirmPasswordReset: (token, new_password) => api.post("/api/auth/password-reset/confirm", { token, new_password }),
 };

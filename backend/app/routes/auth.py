@@ -13,6 +13,7 @@ from app.models.user import User
 from app.schemas.auth import (
     LoginRequest,
     MessageResponse,
+    ProfileUpdate,
     PasswordResetConfirm,
     PasswordResetRequest,
     RegisterRequest,
@@ -105,6 +106,18 @@ def logout(
 
 @router.get("/me", response_model=UserRead)
 def get_me(current_user: User = Depends(get_current_user)):
+    return current_user
+
+
+@router.patch("/me", response_model=UserRead)
+def update_me(
+    payload: ProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.full_name = payload.full_name
+    db.commit()
+    db.refresh(current_user)
     return current_user
 
 

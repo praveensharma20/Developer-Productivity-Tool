@@ -14,6 +14,19 @@ class RegisterRequest(BaseModel):
         return value.strip()
 
 
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    full_name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("full_name")
+    @classmethod
+    def name_must_not_be_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Name must contain at least one non-space character")
+        return value.strip()
+
+
 class LoginRequest(BaseModel):
     email: EmailStr
     password: SecretStr

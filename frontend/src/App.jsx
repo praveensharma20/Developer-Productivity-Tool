@@ -25,6 +25,7 @@ import Analytics from "./pages/Analytics";
 import Reports from "./pages/Reports";
 import GitHubActivity from "./pages/GitHubActivity";
 import Settings from "./pages/Settings";
+import Profile from "./pages/Profile";
 import { useAuth } from "./context/AuthContext";
 
 // Temporary page for modules under development
@@ -89,7 +90,7 @@ function App() {
           <Route path="/reports" element={<Reports />} />
           <Route path="/team" element={<Team />} />
           <Route path="/settings" element={<Settings />} />
-          <Route path="/profile" element={<ComingSoon />} />
+          <Route path="/profile" element={<Profile />} />
         </Route>
 
         {/* Unknown routes */}

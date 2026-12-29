@@ -1,7 +1,7 @@
-
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Code2, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
 

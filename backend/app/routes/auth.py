@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 import logging
 import smtplib
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -34,6 +34,8 @@ from app.services.security import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
+MAX_PROFILE_PHOTO_SIZE = 5 * 1024 * 1024
+ALLOWED_PROFILE_PHOTO_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
@@ -119,6 +121,50 @@ def update_me(
     db.commit()
     db.refresh(current_user)
     return current_user
+
+
+@router.post("/me/photo", status_code=status.HTTP_204_NO_CONTENT)
+async def upload_profile_photo(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    content_type = (file.content_type or "").lower()
+    if content_type not in ALLOWED_PROFILE_PHOTO_TYPES:
+        raise HTTPException(status_code=400, detail="Use a JPEG, PNG, GIF, or WebP image")
+
+    content = await file.read(MAX_PROFILE_PHOTO_SIZE + 1)
+    if len(content) > MAX_PROFILE_PHOTO_SIZE:
+        raise HTTPException(status_code=413, detail="Profile photo must be 5 MB or smaller")
+    if not content:
+        raise HTTPException(status_code=400, detail="The uploaded image is empty")
+
+    current_user.profile_photo = content
+    current_user.profile_photo_content_type = content_type
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/me/photo")
+def get_profile_photo(current_user: User = Depends(get_current_user)):
+    if current_user.profile_photo is None or current_user.profile_photo_content_type is None:
+        raise HTTPException(status_code=404, detail="No profile photo has been uploaded")
+    return Response(
+        content=current_user.profile_photo,
+        media_type=current_user.profile_photo_content_type,
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.delete("/me/photo", status_code=status.HTTP_204_NO_CONTENT)
+def delete_profile_photo(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.profile_photo = None
+    current_user.profile_photo_content_type = None
+    db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.post("/password-reset/request", response_model=MessageResponse)

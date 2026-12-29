@@ -7,6 +7,15 @@ export const authAPI = {
   logout: () => api.post("/api/auth/logout"),
   getMe: () => api.get("/api/auth/me"),
   updateProfile: (data) => api.patch("/api/auth/me", data),
+  getProfilePhoto: () => api.get("/api/auth/me/photo", { responseType: "blob" }),
+  uploadProfilePhoto: (file) => {
+    const data = new FormData();
+    data.append("file", file);
+    return api.post("/api/auth/me/photo", data, {
+      headers: { "Content-Type": undefined },
+    });
+  },
+  deleteProfilePhoto: () => api.delete("/api/auth/me/photo"),
   requestPasswordReset: (email) => api.post("/api/auth/password-reset/request", { email }),
   confirmPasswordReset: (token, new_password) => api.post("/api/auth/password-reset/confirm", { token, new_password }),
 };

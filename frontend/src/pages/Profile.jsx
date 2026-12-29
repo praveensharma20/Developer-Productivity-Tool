@@ -1,7 +1,11 @@
-import { useEffect, useState } from "react";
-import { BadgeCheck, Mail, Save, ShieldCheck, UserRound } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { BadgeCheck, Camera, Mail, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { authAPI } from "../services/api";
 import "../styles/profile.css";
+
+const maxPhotoSize = 5 * 1024 * 1024;
+const allowedPhotoTypes = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
 const roleLabels = {
   admin: "Administrator",
@@ -14,6 +18,28 @@ export default function Profile() {
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState(null);
+  const [photoRevision, setPhotoRevision] = useState(0);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const photoInput = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl;
+    authAPI.getProfilePhoto()
+      .then(({ data }) => {
+        objectUrl = URL.createObjectURL(data);
+        if (active) setPhotoUrl(objectUrl);
+        else URL.revokeObjectURL(objectUrl);
+      })
+      .catch(() => {
+        if (active) setPhotoUrl(null);
+      });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [user?.id, photoRevision]);
 
   useEffect(() => {
     setFullName(user?.full_name || "");
@@ -49,6 +75,48 @@ export default function Profile() {
 
   const role = roleLabels[user?.role] || "Member";
 
+  const uploadPhoto = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!allowedPhotoTypes.includes(file.type)) {
+      setMessage({ type: "error", text: "Choose a JPEG, PNG, GIF, or WebP image." });
+      return;
+    }
+    if (file.size > maxPhotoSize) {
+      setMessage({ type: "error", text: "Profile photo must be 5 MB or smaller." });
+      return;
+    }
+
+    setPhotoBusy(true);
+    setMessage(null);
+    try {
+      await authAPI.uploadProfilePhoto(file);
+      setPhotoRevision((revision) => revision + 1);
+      setMessage({ type: "success", text: "Profile photo updated." });
+    } catch (error) {
+      const detail = error?.response?.data?.detail;
+      setMessage({ type: "error", text: typeof detail === "string" ? detail : "Could not upload your photo. Please try again." });
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  const removePhoto = async () => {
+    setPhotoBusy(true);
+    setMessage(null);
+    try {
+      await authAPI.deleteProfilePhoto();
+      setPhotoUrl(null);
+      setPhotoRevision((revision) => revision + 1);
+      setMessage({ type: "success", text: "Profile photo removed." });
+    } catch {
+      setMessage({ type: "error", text: "Could not remove your photo. Please try again." });
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
   return (
     <section className="profile-page">
       <header className="profile-heading">
@@ -60,8 +128,28 @@ export default function Profile() {
 
       <div className="profile-grid">
         <section className="profile-panel profile-summary" aria-labelledby="profile-summary-heading">
-          <div className="profile-avatar" aria-hidden="true">
-            {user?.full_name?.trim()?.charAt(0)?.toUpperCase() || <UserRound size={30} />}
+          <div className="profile-avatar">
+            {photoUrl ? <img src={photoUrl} alt={`${user?.full_name || "Profile"} profile`} /> : (
+              user?.full_name?.trim()?.charAt(0)?.toUpperCase() || <UserRound size={30} />
+            )}
+          </div>
+          <div className="profile-photo-actions">
+            <input
+              ref={photoInput}
+              className="profile-photo-input"
+              type="file"
+              accept="image/jpeg,image/png,image/gif,image/webp"
+              onChange={uploadPhoto}
+              aria-label="Choose a profile photo"
+            />
+            <button className="profile-photo-button" type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy}>
+              <Camera size={15} />{photoBusy ? "Saving…" : photoUrl ? "Change photo" : "Upload photo"}
+            </button>
+            {photoUrl && (
+              <button className="profile-photo-remove" type="button" onClick={removePhoto} disabled={photoBusy}>
+                <Trash2 size={15} />Remove
+              </button>
+            )}
           </div>
           <h2 id="profile-summary-heading">{user?.full_name || "Workspace member"}</h2>
           <p className="profile-role"><ShieldCheck size={16} />{role}</p>

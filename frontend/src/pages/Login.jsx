@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { ArrowUpRight, Check, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
@@ -88,16 +88,29 @@ function Login() {
 
   return (
     <div className="auth-page">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <div className="brand-icon">
-            <img src="/app-logo.jpeg" alt="Developer Productivity Tool" />
+      <div className="auth-layout">
+        <section className="auth-story" aria-label="Developer Productivity workspace">
+          <div className="auth-story-brand">
+            <div className="brand-icon"><img src="/app-logo.jpeg" alt="" /></div>
+            <div><strong>DevProductivity</strong><span>Developer Workspace</span></div>
           </div>
-          <h1>DevProductivity</h1>
-          <p>Manage your development workflow smarter.</p>
-        </div>
+          <div className="auth-story-copy">
+            <span className="auth-eyebrow"><span /> YOUR WORKSPACE, IN FOCUS</span>
+            <h1>Make room for your best work.</h1>
+            <p>Plan projects, keep tasks moving, and protect time for focused development.</p>
+          </div>
+          <div className="auth-preview" aria-hidden="true">
+            <div className="auth-preview-top"><span>Workspace overview</span><ArrowUpRight size={17} /></div>
+            <div className="auth-preview-stat"><div className="auth-preview-icon"><Check size={17} /></div><div><strong>Work that moves forward</strong><span>Projects and tasks, together</span></div></div>
+            <div className="auth-preview-progress"><span /><span /><span /></div>
+            <div className="auth-preview-bottom"><ShieldCheck size={15} /><span>One secure place for your workflow</span></div>
+          </div>
+          <p className="auth-story-foot">Built for the way developers work.</p>
+        </section>
+        <div className="auth-card">
 
         <div className="auth-heading">
+          <span className="auth-heading-kicker">{challengeToken ? "SECURITY CHECK" : "YOUR WORKSPACE AWAITS"}</span>
           <h2>{challengeToken ? "Verify it’s you" : "Welcome back!"}</h2>
           <p>{challengeToken ? "Enter the 6-digit code from your authenticator app." : "Sign in to continue to your workspace."}</p>
         </div>
@@ -210,6 +223,8 @@ function Login() {
         <div className="auth-footer">
           Don't have an account? <Link to="/register">Create account</Link>
         </div>
+        <div className="auth-card-security"><ShieldCheck size={15} /> Secure sign-in for your developer workspace</div>
+      </div>
       </div>
     </div>
   );

@@ -68,6 +68,16 @@ export function AuthProvider({ children }) {
     return data;
   };
 
+  const googleLogin = async (credential) => {
+    const response = await authAPI.googleLogin(credential);
+    const data = response.data;
+
+    localStorage.setItem("access_token", data.access_token);
+    setUser(data.user);
+
+    return data;
+  };
+
   const register = async (formData) => {
     const response = await authAPI.register(formData);
     return response.data;
@@ -94,16 +104,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        profilePhotoUrl,
-        login,
-        register,
-        updateProfile,
-        refreshProfilePhoto,
-        logout,
-      }}
+      value={{ user, loading, login, register, logout }}
     >
       {children}
     </AuthContext.Provider>

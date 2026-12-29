@@ -1,12 +1,13 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { Code2, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
 
 function Register() {
-  const { register } = useAuth();
+  const { register, googleLogin } = useAuth();
+  const navigate = useNavigate();
 
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
@@ -64,6 +65,28 @@ function Register() {
       } else {
         setMessage(detail || "Registration failed. Please try again.");
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    if (!credentialResponse.credential) {
+      setMessage("Google did not return a login credential.");
+      return;
+    }
+
+    setMessage("");
+    setLoading(true);
+
+    try {
+      await googleLogin(credentialResponse.credential);
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setMessage(
+        error.response?.data?.detail ||
+        "Google registration failed. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -172,9 +195,25 @@ function Register() {
           >
             {loading ? "Creating Account..." : "Create Account"}
           </button>
-
-          {message && <p className="auth-message">{message}</p>}
         </form>
+
+        <div className="auth-divider">
+          <span>OR</span>
+        </div>
+
+        <div className="google-login">
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={() => setMessage("Google registration was unsuccessful.")}
+            theme="outline"
+            size="large"
+            shape="rectangular"
+            text="continue_with"
+            width="320"
+          />
+        </div>
+
+        {message && <p className="auth-message">{message}</p>}
 
         <div className="auth-footer">
           Already have an account? <Link to="/login">Sign in</Link>

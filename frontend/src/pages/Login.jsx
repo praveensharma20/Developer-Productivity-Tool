@@ -1,15 +1,14 @@
 
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Code2, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
 
 function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
-
   const location = useLocation();
+  const { login, googleLogin } = useAuth();
 
   const redirectPath = location.state?.from?.pathname || "/dashboard";
 
@@ -35,6 +34,28 @@ function Login() {
       } else {
         setMessage(detail || "Login failed. Please try again.");
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    if (!credentialResponse.credential) {
+      setMessage("Google did not return a login credential.");
+      return;
+    }
+
+    setMessage("");
+    setLoading(true);
+
+    try {
+      await googleLogin(credentialResponse.credential);
+      navigate(redirectPath, { replace: true });
+    } catch (error) {
+      setMessage(
+        error.response?.data?.detail ||
+        "Google login failed. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -106,9 +127,25 @@ function Login() {
           >
             {loading ? "Signing In..." : "Sign In"}
           </button>
-
-          {message && <p className="auth-message">{message}</p>}
         </form>
+
+        <div className="auth-divider">
+          <span>OR</span>
+        </div>
+
+        <div className="google-login">
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={() => setMessage("Google login was unsuccessful.")}
+            theme="outline"
+            size="large"
+            shape="rectangular"
+            text="continue_with"
+            width="320"
+          />
+        </div>
+
+        {message && <p className="auth-message">{message}</p>}
 
         <div className="auth-footer">
           Don't have an account? <Link to="/register">Create account</Link>

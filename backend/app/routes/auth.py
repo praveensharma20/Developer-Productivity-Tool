@@ -1,3 +1,9 @@
+import secrets
+
+from pydantic import BaseModel
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
+
 from datetime import datetime, timezone
 import logging
 import smtplib
@@ -34,8 +40,6 @@ from app.services.security import (
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/auth", tags=["authentication"])
-MAX_PROFILE_PHOTO_SIZE = 5 * 1024 * 1024
-ALLOWED_PROFILE_PHOTO_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 
 
 @router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED)
@@ -94,6 +98,86 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
         user=user,
     )
 
+class GoogleLoginRequest(BaseModel):
+    credential: str
+
+@router.post("/google", response_model=TokenResponse)
+def google_login(
+    payload: GoogleLoginRequest,
+    db: Session = Depends(get_db),
+):
+    if not settings.GOOGLE_CLIENT_ID:
+        raise HTTPException(
+            status_code=503,
+            detail="Google login is not configured",
+        )
+
+    # Verify the Google ID token.
+    try:
+        claims = google_id_token.verify_oauth2_token(
+            payload.credential,
+            google_requests.Request(),
+            settings.GOOGLE_CLIENT_ID,
+        )
+    except ValueError:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid Google login token",
+        )
+
+    email = claims.get("email", "").lower()
+    email_verified = claims.get("email_verified", False)
+
+    if not email or email_verified is not True:
+        raise HTTPException(
+            status_code=401,
+            detail="Google email is not verified",
+        )
+
+    # Find an existing account by verified email.
+    user = db.scalar(select(User).where(User.email == email))
+
+    # Create a new developer account if necessary.
+    if user is None:
+        user = User(
+            full_name=claims.get("name") or email.split("@")[0],
+            email=email,
+            hashed_password=hash_password(secrets.token_urlsafe(32)),
+            role="developer",
+        )
+        db.add(user)
+
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            user = db.scalar(select(User).where(User.email == email))
+
+            if user is None:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Unable to create Google account",
+                )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=403,
+            detail="This account is inactive",
+        )
+
+    user.login_count += 1
+    user.last_login_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(user)
+
+    token = create_access_token(user.id, user.auth_version)
+
+    return TokenResponse(
+        access_token=token,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        user=user,
+    )
 
 @router.post("/logout", response_model=MessageResponse)
 def logout(

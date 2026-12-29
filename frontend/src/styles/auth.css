@@ -203,3 +203,44 @@
     font-size: 21px;
   }
 }
+
+
+/* Google Sign-In divider */
+.auth-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  margin: 18px 0;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #344258;
+}
+
+.auth-divider span {
+  display: inline-block;
+  text-align: center;
+}
+
+/* Center Google Sign-In button */
+.google-login {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto;
+}
+
+/* Keep Google button within the card */
+.google-login iframe {
+  max-width: 100%;
+}

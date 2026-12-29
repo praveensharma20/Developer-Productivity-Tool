@@ -213,6 +213,7 @@ function Login() {
               size="large"
               shape="rectangular"
               text="continue_with"
+              use_fedcm_for_button={false}
               width="320"
             />
           </div>

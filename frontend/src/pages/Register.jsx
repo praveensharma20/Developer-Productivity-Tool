@@ -1,7 +1,8 @@
 
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { Code2, Eye, EyeOff, Lock, Mail, User } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { GoogleLogin } from "@react-oauth/google";
+import { User, Mail, Lock, Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
 
@@ -85,7 +86,7 @@ function Register() {
     } catch (error) {
       setMessage(
         error.response?.data?.detail ||
-        "Google registration failed. Please try again."
+          "Google registration failed. Please try again."
       );
     } finally {
       setLoading(false);
@@ -204,7 +205,9 @@ function Register() {
         <div className="google-login">
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
-            onError={() => setMessage("Google registration was unsuccessful.")}
+            onError={() =>
+              setMessage("Google registration was unsuccessful.")
+            }
             theme="outline"
             size="large"
             shape="rectangular"

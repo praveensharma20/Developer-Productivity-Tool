@@ -104,7 +104,17 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, logout }}
+      value={{ 
+        user,
+      loading,
+      login,
+      googleLogin,
+      register,
+      logout,
+      updateProfile,
+      profilePhotoUrl,
+      refreshProfilePhoto,
+      }}
     >
       {children}
     </AuthContext.Provider>

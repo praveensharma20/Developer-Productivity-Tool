@@ -82,6 +82,25 @@ class User(Base):
         String(50), nullable=True
     )
 
+    two_factor_enabled: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
+    two_factor_secret_encrypted: Mapped[str | None] = mapped_column(
+        String(255), nullable=True
+    )
+    two_factor_failed_attempts: Mapped[int] = mapped_column(
+        Integer, default=0, server_default="0", nullable=False
+    )
+    two_factor_locked_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    two_factor_challenge_hash: Mapped[str | None] = mapped_column(
+        String(64), nullable=True
+    )
+    two_factor_challenge_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Only a hash of the one-time password-reset token is stored.
     password_reset_token_hash: Mapped[str | None] = mapped_column(
         String(64), nullable=True, unique=True, index=True

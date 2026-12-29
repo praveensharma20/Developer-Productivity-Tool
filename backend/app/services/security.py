@@ -45,6 +45,24 @@ def create_access_token(user_id: int, auth_version: int) -> str:
     )
 
 
+def create_two_factor_challenge(user_id: int, auth_version: int) -> str:
+    if len(settings.JWT_SECRET_KEY) < 32:
+        raise RuntimeError("JWT_SECRET_KEY must contain at least 32 characters")
+    now = datetime.now(timezone.utc)
+    return jwt.encode(
+        {
+            "sub": str(user_id),
+            "ver": auth_version,
+            "iat": now,
+            "exp": now + timedelta(minutes=5),
+            "type": "two_factor_challenge",
+            "jti": secrets.token_urlsafe(16),
+        },
+        settings.JWT_SECRET_KEY,
+        algorithm=JWT_ALGORITHM,
+    )
+
+
 def decode_access_token(token: str) -> dict:
     if len(settings.JWT_SECRET_KEY) < 32:
         raise RuntimeError("JWT_SECRET_KEY must contain at least 32 characters")
@@ -71,5 +89,15 @@ def safe_decode_access_token(token: str) -> dict | None:
     except (JWTError, ValueError):
         return None
     if payload.get("type") != "access":
+        return None
+    return payload
+
+
+def safe_decode_two_factor_challenge(token: str) -> dict | None:
+    try:
+        payload = decode_access_token(token)
+    except (JWTError, ValueError):
+        return None
+    if payload.get("type") != "two_factor_challenge":
         return None
     return payload

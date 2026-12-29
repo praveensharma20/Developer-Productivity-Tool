@@ -40,6 +40,7 @@ class UserRead(BaseModel):
     email: EmailStr
     role: str
     is_active: bool
+    two_factor_enabled: bool = False
 
 
 class TokenResponse(BaseModel):
@@ -47,6 +48,32 @@ class TokenResponse(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: UserRead
+
+
+class LoginResponse(BaseModel):
+    mfa_required: bool = False
+    challenge_token: str | None = None
+    access_token: str | None = None
+    token_type: str = "bearer"
+    expires_in: int | None = None
+    user: UserRead | None = None
+
+
+class TwoFactorCodeRequest(BaseModel):
+    code: str = Field(pattern=r"^\d{6}$")
+
+
+class TwoFactorLoginRequest(TwoFactorCodeRequest):
+    challenge_token: str = Field(min_length=40, max_length=2000)
+
+
+class TwoFactorSetupResponse(BaseModel):
+    secret: str
+    otpauth_uri: str
+
+
+class TwoFactorStatusResponse(BaseModel):
+    enabled: bool
 
 
 class PasswordResetRequest(BaseModel):

@@ -58,24 +58,33 @@ export function AuthProvider({ children }) {
     restoreSession();
   }, []);
 
+  const acceptLoginResponse = (data) => {
+    if (data.mfa_required) {
+      localStorage.removeItem("access_token");
+      setUser(null);
+    } else {
+      if (!data.access_token || !data.user) {
+        throw new Error("The login response was incomplete.");
+      }
+      localStorage.setItem("access_token", data.access_token);
+      setUser(data.user);
+    }
+    return data;
+  };
+
   const login = async (email, password) => {
     const response = await authAPI.login({ email, password });
-    const data = response.data;
-
-    localStorage.setItem("access_token", data.access_token);
-    setUser(data.user);
-
-    return data;
+    return acceptLoginResponse(response.data);
   };
 
   const googleLogin = async (credential) => {
     const response = await authAPI.googleLogin(credential);
-    const data = response.data;
+    return acceptLoginResponse(response.data);
+  };
 
-    localStorage.setItem("access_token", data.access_token);
-    setUser(data.user);
-
-    return data;
+  const verifyTwoFactorLogin = async (challengeToken, code) => {
+    const response = await authAPI.verifyTwoFactorLogin(challengeToken, code);
+    return acceptLoginResponse(response.data);
   };
 
   const register = async (formData) => {
@@ -109,6 +118,7 @@ export function AuthProvider({ children }) {
       loading,
       login,
       googleLogin,
+        verifyTwoFactorLogin,
       register,
       logout,
       updateProfile,

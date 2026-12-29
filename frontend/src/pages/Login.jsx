@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Code2, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 import { useAuth } from "../context/AuthContext";
 import "../styles/auth.css";
@@ -8,7 +8,7 @@ import "../styles/auth.css";
 function Login() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, googleLogin } = useAuth();
+  const { login, googleLogin, verifyTwoFactorLogin } = useAuth();
 
   const redirectPath = location.state?.from?.pathname || "/dashboard";
 
@@ -17,6 +17,17 @@ function Login() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [challengeToken, setChallengeToken] = useState("");
+  const [authenticatorCode, setAuthenticatorCode] = useState("");
+
+  const finishOrRequestCode = (result) => {
+    if (result.mfa_required) {
+      setChallengeToken(result.challenge_token);
+      setMessage("");
+      return;
+    }
+    navigate(redirectPath, { replace: true });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -24,8 +35,8 @@ function Login() {
     setLoading(true);
 
     try {
-      await login(email, password);
-      navigate(redirectPath, { replace: true });
+      const result = await login(email, password);
+      finishOrRequestCode(result);
     } catch (error) {
       const detail = error.response?.data?.detail;
 
@@ -34,6 +45,20 @@ function Login() {
       } else {
         setMessage(detail || "Login failed. Please try again.");
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyTwoFactor = async (event) => {
+    event.preventDefault();
+    setMessage("");
+    setLoading(true);
+    try {
+      await verifyTwoFactorLogin(challengeToken, authenticatorCode);
+      navigate(redirectPath, { replace: true });
+    } catch (error) {
+      setMessage(error.response?.data?.detail || "Could not verify that code. Try again.");
     } finally {
       setLoading(false);
     }
@@ -49,8 +74,8 @@ function Login() {
     setLoading(true);
 
     try {
-      await googleLogin(credentialResponse.credential);
-      navigate(redirectPath, { replace: true });
+      const result = await googleLogin(credentialResponse.credential);
+      finishOrRequestCode(result);
     } catch (error) {
       setMessage(
         error.response?.data?.detail ||
@@ -73,11 +98,46 @@ function Login() {
         </div>
 
         <div className="auth-heading">
-          <h2>Welcome back!</h2>
-          <p>Sign in to continue to your workspace.</p>
+          <h2>{challengeToken ? "Verify it’s you" : "Welcome back!"}</h2>
+          <p>{challengeToken ? "Enter the 6-digit code from your authenticator app." : "Sign in to continue to your workspace."}</p>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={challengeToken ? handleVerifyTwoFactor : handleSubmit}>
+          {challengeToken ? (
+            <>
+              <label htmlFor="authenticator-code">Authenticator code</label>
+              <div className="auth-input">
+                <Lock size={18} />
+                <input
+                  id="authenticator-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  placeholder="6-digit code"
+                  value={authenticatorCode}
+                  onChange={(event) => {
+                    setAuthenticatorCode(event.target.value.replace(/\D/g, "").slice(0, 6));
+                    setMessage("");
+                  }}
+                  required
+                  autoFocus
+                />
+              </div>
+              <button className="auth-button" type="submit" disabled={loading || authenticatorCode.length !== 6}>
+                {loading ? "Verifying…" : "Verify and sign in"}
+              </button>
+              <button
+                className="auth-secondary-button"
+                type="button"
+                disabled={loading}
+                onClick={() => { setChallengeToken(""); setAuthenticatorCode(""); setMessage(""); }}
+              >
+                Back to sign in
+              </button>
+            </>
+          ) : <>
           <label htmlFor="email">Email address</label>
           <div className="auth-input">
             <Mail size={18} />
@@ -127,23 +187,23 @@ function Login() {
           >
             {loading ? "Signing In..." : "Sign In"}
           </button>
+          </>}
         </form>
 
-        <div className="auth-divider">
-          <span>OR</span>
-        </div>
-
-        <div className="google-login">
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={() => setMessage("Google login was unsuccessful.")}
-            theme="outline"
-            size="large"
-            shape="rectangular"
-            text="continue_with"
-            width="320"
-          />
-        </div>
+        {!challengeToken && <>
+          <div className="auth-divider"><span>OR</span></div>
+          <div className="google-login">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => setMessage("Google login was unsuccessful.")}
+              theme="outline"
+              size="large"
+              shape="rectangular"
+              text="continue_with"
+              width="320"
+            />
+          </div>
+        </>}
 
         {message && <p className="auth-message">{message}</p>}
 

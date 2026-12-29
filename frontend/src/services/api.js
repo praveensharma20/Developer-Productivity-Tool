@@ -6,6 +6,12 @@ export const authAPI = {
   login: (data) => api.post("/api/auth/login", data),
   googleLogin: (credential) =>
     api.post("/api/auth/google", { credential }),
+  verifyTwoFactorLogin: (challenge_token, code) =>
+    api.post("/api/auth/login/two-factor", { challenge_token, code }),
+  getTwoFactorStatus: () => api.get("/api/auth/me/two-factor"),
+  setupTwoFactor: () => api.post("/api/auth/me/two-factor/setup"),
+  enableTwoFactor: (code) => api.post("/api/auth/me/two-factor/enable", { code }),
+  disableTwoFactor: (code) => api.post("/api/auth/me/two-factor/disable", { code }),
   logout: () => api.post("/api/auth/logout"),
   getMe: () => api.get("/api/auth/me"),
 

@@ -25,7 +25,7 @@ import "../styles/sidebar.css";
 
 function Sidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, profilePhotoUrl } = useAuth();
   const menuItems = [
     { title: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
     { title: "My Projects", path: "/projects", icon: FolderKanban },
@@ -107,7 +107,9 @@ function Sidebar({ isOpen, onClose }) {
 
         <div className="sidebar-bottom">
           <div className="sidebar-user">
-            <div className="sidebar-avatar">{user?.full_name?.charAt(0)?.toUpperCase() || "D"}</div>
+            <div className="sidebar-avatar">
+              {profilePhotoUrl ? <img src={profilePhotoUrl} alt="" /> : user?.full_name?.charAt(0)?.toUpperCase() || "D"}
+            </div>
 
             <div className="sidebar-user-info">
               <strong>{user?.full_name || "Developer"}</strong>

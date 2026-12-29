@@ -7,6 +7,33 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState(null);
+  const [photoRevision, setPhotoRevision] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl;
+
+    if (!user?.id) {
+      setProfilePhotoUrl(null);
+      return () => { active = false; };
+    }
+
+    authAPI.getProfilePhoto()
+      .then(({ data }) => {
+        objectUrl = URL.createObjectURL(data);
+        if (active) setProfilePhotoUrl(objectUrl);
+        else URL.revokeObjectURL(objectUrl);
+      })
+      .catch(() => {
+        if (active) setProfilePhotoUrl(null);
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [user?.id, photoRevision]);
 
   useEffect(() => {
     const restoreSession = async () => {
@@ -52,6 +79,10 @@ export function AuthProvider({ children }) {
     return response.data;
   };
 
+  const refreshProfilePhoto = () => {
+    setPhotoRevision((revision) => revision + 1);
+  };
+
   const logout = async () => {
     try {
       await authAPI.logout();
@@ -63,7 +94,16 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, login, register, updateProfile, logout }}
+      value={{
+        user,
+        loading,
+        profilePhotoUrl,
+        login,
+        register,
+        updateProfile,
+        refreshProfilePhoto,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

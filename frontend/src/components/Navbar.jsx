@@ -25,7 +25,7 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
 
-  const { user, logout } = useAuth();
+  const { user, logout, profilePhotoUrl } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -224,7 +224,9 @@ function Navbar({ onMenuClick, title = "Dashboard" }) {
             onClick={() => setProfileOpen(!profileOpen)}
             aria-expanded={profileOpen}
           >
-            <div className="profile-avatar">{initial}</div>
+            <div className="navbar-avatar">
+              {profilePhotoUrl ? <img src={profilePhotoUrl} alt="" /> : initial}
+            </div>
 
             <div className="profile-info">
               <strong>{displayName}</strong>

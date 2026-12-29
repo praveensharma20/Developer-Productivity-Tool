@@ -14,32 +14,12 @@ const roleLabels = {
 };
 
 export default function Profile() {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, profilePhotoUrl, refreshProfilePhoto } = useAuth();
   const [fullName, setFullName] = useState(user?.full_name || "");
   const [message, setMessage] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [photoUrl, setPhotoUrl] = useState(null);
-  const [photoRevision, setPhotoRevision] = useState(0);
   const [photoBusy, setPhotoBusy] = useState(false);
   const photoInput = useRef(null);
-
-  useEffect(() => {
-    let active = true;
-    let objectUrl;
-    authAPI.getProfilePhoto()
-      .then(({ data }) => {
-        objectUrl = URL.createObjectURL(data);
-        if (active) setPhotoUrl(objectUrl);
-        else URL.revokeObjectURL(objectUrl);
-      })
-      .catch(() => {
-        if (active) setPhotoUrl(null);
-      });
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [user?.id, photoRevision]);
 
   useEffect(() => {
     setFullName(user?.full_name || "");
@@ -92,7 +72,7 @@ export default function Profile() {
     setMessage(null);
     try {
       await authAPI.uploadProfilePhoto(file);
-      setPhotoRevision((revision) => revision + 1);
+      refreshProfilePhoto();
       setMessage({ type: "success", text: "Profile photo updated." });
     } catch (error) {
       const detail = error?.response?.data?.detail;
@@ -107,8 +87,7 @@ export default function Profile() {
     setMessage(null);
     try {
       await authAPI.deleteProfilePhoto();
-      setPhotoUrl(null);
-      setPhotoRevision((revision) => revision + 1);
+      refreshProfilePhoto();
       setMessage({ type: "success", text: "Profile photo removed." });
     } catch {
       setMessage({ type: "error", text: "Could not remove your photo. Please try again." });
@@ -129,7 +108,7 @@ export default function Profile() {
       <div className="profile-grid">
         <section className="profile-panel profile-summary" aria-labelledby="profile-summary-heading">
           <div className="profile-avatar">
-            {photoUrl ? <img src={photoUrl} alt={`${user?.full_name || "Profile"} profile`} /> : (
+            {profilePhotoUrl ? <img src={profilePhotoUrl} alt={`${user?.full_name || "Profile"} profile`} /> : (
               user?.full_name?.trim()?.charAt(0)?.toUpperCase() || <UserRound size={30} />
             )}
           </div>
@@ -143,9 +122,9 @@ export default function Profile() {
               aria-label="Choose a profile photo"
             />
             <button className="profile-photo-button" type="button" onClick={() => photoInput.current?.click()} disabled={photoBusy}>
-              <Camera size={15} />{photoBusy ? "Saving…" : photoUrl ? "Change photo" : "Upload photo"}
+              <Camera size={15} />{photoBusy ? "Saving…" : profilePhotoUrl ? "Change photo" : "Upload photo"}
             </button>
-            {photoUrl && (
+            {profilePhotoUrl && (
               <button className="profile-photo-remove" type="button" onClick={removePhoto} disabled={photoBusy}>
                 <Trash2 size={15} />Remove
               </button>
